@@ -106,7 +106,7 @@ function kit() {
       blending: THREE.AdditiveBlending, depthWrite: false,
       uniforms: { uG: { value: new THREE.Color(feel.glow || feel.liquid[0]) }, uE: { value: 0.14 } },
       vertexShader: `varying vec3 vN;varying vec3 vV;
-        void main(){vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vV=mv.xyz;vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*mv;}`,
+        void main(){vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vV=mv.xyz;vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `uniform vec3 uG;uniform float uE;varying vec3 vN;varying vec3 vV;${FOGF}
         void main(){vec3 n=normalize(vN),v=normalize(-vV);
           float rim=pow(1.-abs(dot(n,v)),2.2);
@@ -265,12 +265,20 @@ function kit() {
     return new THREE.CanvasTexture(c);
   }
 
-  function seed(b, anywhere, forming, sx) {
+  /* bubbles live only in the liquid. They are placed in the chamber's own (unstretched) units and
+     stretched with it, so a tank's bubbles stay inside the tank. They are born just above the collar,
+     where the liquid can be seen, never inside the metal or below the liquid's rounded bottom. */
+  const RL = TR * 0.9;
+  const SEEN = -(HALF - 0.14) + 0.12;           /* clear of the bottom collar, where the liquid is plainly seen */
+  function seed(b, anywhere, forming, wide) {
     const born = forming && !anywhere;    /* what is forming gives off its own bubbles */
-    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * TR * (born ? 0.3 : 0.74) * sx;
-    b.x = Math.cos(a) * r; b.z = Math.sin(a) * r * Math.min(sx, 1.6);
-    b.y = anywhere ? -HALF + 0.2 + Math.random() * (LEVEL + HALF - 0.2) : born ? CORE - 0.2 + Math.random() * 0.5 : -HALF + 0.15;
     b.r = 0.008 + Math.pow(Math.random(), 2.4) * 0.05;
+    const a = Math.random() * 6.283, rho = Math.sqrt(Math.random()) * RL * (born ? 0.3 : wide ? 0.72 : 0.56);
+    b.x = Math.cos(a) * rho; b.z = Math.sin(a) * rho;
+    const bottom = -TL / 2 - Math.sqrt(Math.max(0, RL * RL - rho * rho)) + 0.06;
+    const floorY = Math.max(bottom, SEEN) + b.r;
+    b.y = anywhere ? floorY + Math.random() * (LEVEL - 0.05 - floorY) : born ? CORE - 0.2 + Math.random() * 0.5 : floorY + Math.random() * 0.08;
+    b.y0 = anywhere ? b.y - 1 : b.y;     /* where it came into being: it swells from nothing as it leaves */
     b.v = 0.1 + b.r * 9 + Math.random() * 0.1; b.ph = Math.random() * 6.283;
     return b;
   }
@@ -287,8 +295,8 @@ function kit() {
     const COUNT = Math.round(54 * Math.sqrt(sx) * 1.2);
     const bub = new THREE.InstancedMesh(bubbleGeo, bubbleMaterial(feel), COUNT); bub.renderOrder = 3; bub.frustumCulled = false;
     const list = [];
-    for (let k = 0; k < COUNT; k++) list.push(seed({}, true, !!src.forming, sx));
-    g.add(bub);
+    for (let k = 0; k < COUNT; k++) list.push(seed({}, true, !!src.forming, sx > 1));
+    body.add(bub);
 
     let core = null, name = null, vision = null;
     if (src.forming) {
@@ -342,7 +350,7 @@ function kit() {
     mirror.add(new THREE.Mesh(liquidGeo, liquid.material), top.clone(), base.clone(), lipT.clone(), lipB.clone());
     mirror.scale.set(sx, -1, sz); mirror.position.y = FLOOR * 2; g.add(mirror);
 
-    return { src, g, sx, liquid, surf, bub, list, name, core, vision, ledMat, pool,
+    return { src, g, sx, sz, liquid, surf, bub, list, name, core, vision, ledMat, pool,
       glowCol: new THREE.Color(feel.glow || feel.liquid[0]), gold: new THREE.Color(0xc9a24b),
       off: new THREE.Color(w || src.forming ? 0x4a3c1c : 0x1c170c) };
   }
@@ -365,11 +373,12 @@ function kit() {
     for (let k = 0; k < u.bub.count; k++) {
       const b = u.list[k];
       b.y += b.v * dt * (0.3 + e * 1.5);
-      if (b.y > LEVEL - b.r) seed(b, false, !!u.src.forming, u.sx);
-      const grow = 1 + (b.y + HALF) * 0.12;
-      tmp.position.set(b.x + Math.sin(simT * 2.3 + b.ph) * 0.02, b.y, b.z + Math.cos(simT * 1.9 + b.ph) * 0.02);
+      if (b.y > LEVEL - b.r) seed(b, false, !!u.src.forming, u.sx > 1);
+      const birth = Math.min(1, (b.y - b.y0) / 0.16), grow = (1 + (b.y + HALF) * 0.12) * birth * birth * (3 - 2 * birth);
+      tmp.position.set(b.x + Math.sin(simT * 2.3 + b.ph) * 0.02 / u.sx, b.y, b.z + Math.cos(simT * 1.9 + b.ph) * 0.02 / u.sz);
       const wob = 1 + Math.sin(simT * 7 + b.ph) * 0.08;
-      tmp.scale.set(b.r * grow * wob, b.r * grow / wob, b.r * grow * wob);
+      const rr = b.r * grow;
+      tmp.scale.set(rr * wob / u.sx, rr / wob, rr * wob / u.sz);      /* round again inside a stretched tank */
       tmp.updateMatrix(); u.bub.setMatrixAt(k, tmp.matrix);
     }
     u.bub.instanceMatrix.needsUpdate = true;
