@@ -138,6 +138,9 @@ a.w-door:hover{background:var(--w-ink,#fff);color:var(--w-ground,#111)}
 .said{margin-top:18px;min-height:1.8em;color:var(--silver)}
 footer{text-align:center;padding:30px var(--gutter) 40px;border-top:1px solid var(--hair);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#5b5d62}
 footer a{color:var(--steel)}
+/* the name in the wordmark's register: dark, only the P lit */
+footer .lp{color:#3d3f44}
+footer .lp b{font-weight:inherit;color:var(--white);-webkit-text-stroke:0;text-shadow:0 0 8px rgba(255,255,255,.75),0 0 22px rgba(220,224,230,.4)}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
