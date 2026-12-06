@@ -44,18 +44,130 @@ function kit() {
   const liquidGeo = new THREE.CapsuleGeometry(TR * 0.9, TL, 20, 56);
   const bubbleGeo = new THREE.SphereGeometry(1, 14, 10);
   const coreGeo = new THREE.PlaneGeometry(0.86, 1.72);
-  const capGeo = new THREE.CylinderGeometry(TR * 1.26, TR * 1.26, CAPH, 72);
-  const lipGeo = new THREE.CylinderGeometry(TR * 1.31, TR * 1.31, 0.045, 72);
-  const footGeo = new THREE.CylinderGeometry(TR * 1.5, TR * 1.58, FOOT, 72);
-  const rodGeo = new THREE.CylinderGeometry(0.032, 0.032, HALF * 2 + 0.2, 12);
+  /* the metal is turned, like a part off a lathe. A point given twice is a sharp edge, so every
+     chamfer and groove catches its own line of light. */
+  function turned(pts, segs) {
+    const P = [];
+    pts.forEach(([r, y, sharp]) => { P.push(new THREE.Vector2(r, y)); if (sharp) P.push(new THREE.Vector2(r, y)); });
+    return { geo: new THREE.LatheGeometry(P, segs), at: (r, y) => P.findIndex((q) => Math.abs(q.x - r) < 1e-6 && Math.abs(q.y - y) < 1e-6), n: P.length };
+  }
+  const R = TR * 1.26;                                   /* the caps */
+  const FACE = HALF - 0.14;                              /* where a cap's face meets the glass */
+  const RG = Math.sqrt(TR * TR - (FACE - TL / 2) ** 2);  /* the glass, where it goes into the cap */
+  /* a cap: y = 0 is the face toward the glass, y = CAPH the far face. Chamfered both edges,
+     a V-groove near each, and between the grooves a band where the number is cut. */
+  const CH = 0.02, GI = 0.062, GW = 0.011, GD = 0.007;
+  const cap = turned([[0, 0], [R - CH, 0, 1], [R, CH, 1],
+    [R, GI - GW, 1], [R - GD, GI, 1], [R, GI + GW, 1],
+    [R, CAPH - GI - GW, 1], [R - GD, CAPH - GI, 1], [R, CAPH - GI + GW, 1],
+    [R, CAPH - CH, 1], [R - CH, CAPH, 1], [0, CAPH]], 128);
+  const capGeo = cap.geo;
+  const BAND = { v0: (cap.at(R, GI + GW) + 1) / (cap.n - 1), v1: cap.at(R, CAPH - GI - GW) / (cap.n - 1), h: CAPH - 2 * (GI + GW) };
+  /* the flange that holds the glass down: a ring on the cap's face, chamfered, 0.024 proud */
+  const FLT = 0.024, FC = 0.006, FIN = RG + 0.022, FOUT = R - 0.045;
+  const flangeGeo = turned([[FOUT, 0], [FOUT, FLT - FC, 1], [FOUT - FC, FLT, 1], [FIN + FC, FLT, 1], [FIN, FLT - FC, 1], [FIN, 0]], 128).geo;
+  /* the foot it stands on */
+  const footGeo = turned([[0, 0], [TR * 1.58, 0, 1], [TR * 1.52, FOOT - 0.014, 1], [TR * 1.5 - 0.012, FOOT, 1], [0, FOOT]], 96).geo;
+  /* a socket-head bolt: chamfered head, dark socket */
+  const boltGeo = (() => {
+    const BR = 0.024, BH = 0.022, c = 0.004, rr = 0.0105, rd = 0.012;
+    const geo = turned([[BR, 0], [BR, BH - c, 1], [BR - c, BH, 1], [rr, BH, 1], [rr, BH - rd, 1], [0, BH - rd]], 24).geo;
+    const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const inSocket = Math.hypot(pos.getX(i), pos.getZ(i)) < rr + 1e-4 && pos.getY(i) < BH - 1e-4;
+      col.fill(inSocket ? 0.06 : 1, i * 3, i * 3 + 3);
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    return geo;
+  })();
+  const rodGeo = new THREE.CylinderGeometry(0.032, 0.032, HALF * 2 + 0.2, 20);
+  const endGeo = turned([[0, 0], [0.05, 0, 1], [0.05, 0.055, 1], [0.043, 0.065, 1], [0, 0.065]], 24).geo;   /* where a rod is held */
   const ledGeo = new THREE.SphereGeometry(0.02, 12, 8);
+  const bezelGeo = new THREE.TorusGeometry(0.027, 0.0055, 8, 32);
+  /* rings that keep their round section on a stretched (tank) chamber: built in the chamber's
+     world units along an ellipse, rather than stretched with it */
+  const rings = {};
+  function ringGeo(r, sx, sz, tube) {
+    const key = [r, sx, sz, tube].join("|");
+    if (!rings[key]) {
+      const c = new THREE.Curve(); c.getPoint = (t, v = new THREE.Vector3()) => v.set(r * sx * Math.sin(t * 6.2832), 0, r * sz * Math.cos(t * 6.2832));
+      rings[key] = new THREE.TubeGeometry(c, Math.round(96 * Math.sqrt(sx)), tube, 8, true);
+    }
+    return rings[key];
+  }
+  /* n points evenly spaced along an ellipse (semi-axes a across, b deep) */
+  function around(a, b, n) {
+    const M = 720, cum = [0];
+    for (let i = 1; i <= M; i++) {
+      const t0 = (i - 1) / M * 6.2832, t1 = i / M * 6.2832;
+      cum.push(cum[i - 1] + Math.hypot(a * (Math.sin(t1) - Math.sin(t0)), b * (Math.cos(t1) - Math.cos(t0))));
+    }
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const want = (k + 0.5) / n * cum[M]; let i = 1; while (cum[i] < want) i++;
+      const t = ((i - 1) + (want - cum[i - 1]) / (cum[i] - cum[i - 1])) / M * 6.2832;
+      out.push([a * Math.sin(t), b * Math.cos(t)]);
+    }
+    return out;
+  }
   const surfGeo = new THREE.CircleGeometry(TR * 0.9, 48);
   const poolGeo = new THREE.PlaneGeometry(4.6, 4.6);
 
-  const metal = new THREE.MeshPhysicalMaterial({ color: 0x24262a, metalness: 1, roughness: 0.36,
-    anisotropy: 0.75, anisotropyRotation: Math.PI / 2, clearcoat: 0.25, clearcoatRoughness: 0.4 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x9a9ea6, metalness: 1, roughness: 0.22 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x141518, metalness: 0.9, roughness: 0.5 });
+  /* what the metal sees: a dark lab. Two long tubes overhead, a tall panel either side of the way in,
+     and behind, a low band and two thin uprights. Made here as numbers (not drawn by one canvas),
+     so every canvas on the page lights its metal from the same room. */
+  function lab() {
+    const W = 512, H = 256, d = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat;
+    const X = 6, Y = 5, Z = 6, F = -2.2;
+    const panels = [   /* plane, where it sits, its centre and half-size on that plane, brightness */
+      { p: "y", at: Y, c: [0, 0.9], h: [4.6, 0.13], k: 42 },       /* ceiling: [x, z] */
+      { p: "y", at: Y, c: [0, -2.6], h: [4.6, 0.13], k: 26 },
+      { p: "x", at: X, c: [3.3, 1.1], h: [0.4, 2.2], k: 10 },      /* side walls: [z, y] */
+      { p: "x", at: -X, c: [3.3, 1.1], h: [0.4, 2.2], k: 7 },
+      { p: "z", at: -Z, c: [0, 1.35], h: [4.6, 0.1], k: 11 },      /* back wall: [x, y] */
+      { p: "z", at: -Z, c: [-2.3, 1.0], h: [0.07, 2.4], k: 13 },
+      { p: "z", at: -Z, c: [2.3, 1.0], h: [0.07, 2.4], k: 13 },
+      { p: "z", at: Z, c: [0, 0.6], h: [3.4, 2.6], k: 2.6, s: 1.6 },    /* and broad soft fills: from the way in, */
+      { p: "x", at: X, c: [2.2, 0.8], h: [3.8, 2.2], k: 2.2, s: 1.6 },   /* and from either side */
+      { p: "x", at: -X, c: [2.2, 0.8], h: [3.8, 2.2], k: 1.5, s: 1.6 }];
+    const edge = (a, c, h, s = 0.05) => Math.min(1, Math.max(0, (h - Math.abs(a - c)) / s + 0.5));
+    for (let j = 0; j < H; j++) {
+      const el = ((j + 0.5) / H - 0.5) * Math.PI, dy = Math.sin(el), ce = Math.cos(el);
+      for (let i = 0; i < W; i++) {
+        const az = ((i + 0.5) / W - 0.5) * 2 * Math.PI, dx = ce * Math.cos(az), dz = ce * Math.sin(az);
+        const tx = dx ? (dx > 0 ? X : -X) / dx : Infinity, ty = dy ? (dy > 0 ? Y : F) / dy : Infinity, tz = dz ? (dz > 0 ? Z : -Z) / dz : Infinity;
+        const t = Math.min(tx, ty, tz), hx = dx * t, hy = dy * t, hz = dz * t;
+        let v = t === ty ? (dy > 0 ? 0.05 : 0.008) : 0.028 + 0.03 * Math.max(0, hy / Y);   /* the room itself, barely there */
+        for (const q of panels) {
+          if (q.p === "y" && t === ty && dy > 0) v += q.k * edge(hx, q.c[0], q.h[0], q.s) * edge(hz, q.c[1], q.h[1], q.s);
+          if (q.p === "x" && t === tx && Math.sign(dx) === Math.sign(q.at)) v += q.k * edge(hz, q.c[0], q.h[0], q.s) * edge(hy, q.c[1], q.h[1], q.s);
+          if (q.p === "z" && t === tz && Math.sign(dz) === Math.sign(q.at)) v += q.k * edge(hx, q.c[0], q.h[0], q.s) * edge(hy, q.c[1], q.h[1], q.s);
+        }
+        const o = (j * W + i) * 4;
+        d[o] = half(v * 0.93); d[o + 1] = half(v * 0.97); d[o + 2] = half(v); d[o + 3] = half(1);
+      }
+    }
+    const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+    t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  }
+  const LAB = lab();
+  /* fine circumferential tool marks: the roughness varies a little from one turn to the next */
+  const marks = (() => {
+    const c = document.createElement("canvas"); c.width = 4; c.height = 512;
+    const x = c.getContext("2d");
+    for (let y = 0; y < 512; y++) { const v = Math.round(255 - Math.random() * (Math.random() < 0.25 ? 52 : 18)); x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, y, 4, 1); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); return t;
+  })();
+  const metal = new THREE.MeshPhysicalMaterial({ color: 0x24262a, metalness: 1, roughness: 0.34, roughnessMap: marks,
+    anisotropy: 0.7, anisotropyRotation: Math.PI / 2, clearcoat: 0.25, clearcoatRoughness: 0.32, envMap: LAB, envMapIntensity: 0.85 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9a9ea6, metalness: 1, roughness: 0.24, roughnessMap: marks, envMap: LAB, envMapIntensity: 0.45 });
+  const bezelMetal = new THREE.MeshStandardMaterial({ color: 0x3c3f45, metalness: 1, roughness: 0.26, envMap: LAB, envMapIntensity: 0.55 });
+  const rodMetal = new THREE.MeshStandardMaterial({ color: 0x70747c, metalness: 1, roughness: 0.3, envMap: LAB, envMapIntensity: 0.3 });
+  const polished = new THREE.MeshStandardMaterial({ color: 0xc2c6cc, metalness: 1, roughness: 0.12, envMap: LAB, envMapIntensity: 0.5 });
+  const boltMetal = new THREE.MeshStandardMaterial({ color: 0x8e929a, metalness: 1, roughness: 0.28, vertexColors: true, envMap: LAB, envMapIntensity: 0.5 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x0a0a0b, metalness: 0, roughness: 0.55, envMap: LAB, envMapIntensity: 0.4 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x141518, metalness: 0.9, roughness: 0.5, envMap: LAB, envMapIntensity: 0.7 });
 
   /* a little condensation: the glass is not perfectly clean */
   function smudge() {
@@ -224,19 +336,22 @@ function kit() {
   /* the number is cut into the cap itself: the cap's own metal, with a chiselled groove
      (a height map the light falls into) and a darker cavity at the bottom of the cut */
   function engraved(text, sx) {
-    const W = 512, H = 384, U0 = 0.044;            /* the strip of the cap's face this canvas covers */
-    const span = (W / H) * CAPH / (2 * Math.PI * TR * 1.26);
+    /* the canvas covers the band between the grooves; the glyphs keep the size and place they had
+       when it covered the whole cap */
+    const W = 512, H = 384, k = CAPH / BAND.h;
+    const span = (W / H) * BAND.h / (2 * Math.PI * R);
+    const U0 = 0.044 + (W / H) * CAPH / (2 * Math.PI * R) / 2 - span / 2;
     const glyphs = (fill, blur) => {
       const c = document.createElement("canvas"); c.width = W; c.height = H;
       const x = c.getContext("2d");
       x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-      x.font = "400 104px 'IBM Plex Mono', ui-monospace, Menlo, monospace";
+      x.font = "400 " + Math.round(104 * k) + "px 'IBM Plex Mono', ui-monospace, Menlo, monospace";
       x.textAlign = "center"; x.textBaseline = "middle";
-      try { x.letterSpacing = "10px"; } catch (e) {}
-      x.filter = "blur(" + blur + "px)"; x.fillStyle = fill;
-      x.save(); x.translate(W / 2, H / 2 + 6); x.scale(1 / sx, 1); x.fillText(text, 0, 0); x.restore();
+      try { x.letterSpacing = Math.round(10 * k) + "px"; } catch (e) {}
+      x.filter = "blur(" + (blur * k).toFixed(2) + "px)"; x.fillStyle = fill;
+      x.save(); x.translate(W / 2, H / 2 + 6 * k); x.scale(1 / sx, 1); x.fillText(text, 0, 0); x.restore();
       const t = new THREE.CanvasTexture(c);
-      t.repeat.set(1 / span, 1); t.offset.set(-U0 / span, 0); t.anisotropy = 8;
+      t.repeat.set(1 / span, 1 / (BAND.v1 - BAND.v0)); t.offset.set(-U0 / span, -BAND.v0 / (BAND.v1 - BAND.v0)); t.anisotropy = 8;
       return t;
     };
     const m = metal.clone();
@@ -315,17 +430,31 @@ function kit() {
     body.add(new THREE.Mesh(glassGeo, glass));
 
     /* the apparatus */
-    const capY = HALF - 0.14 + CAPH / 2;
-    const top = new THREE.Mesh(capGeo, src.no ? [engraved(String(src.no).padStart(2, "0"), sx), metal, metal] : metal); top.position.y = capY;
-    const base = new THREE.Mesh(capGeo, metal); base.position.y = -capY;
-    const lipT = new THREE.Mesh(lipGeo, steel); lipT.position.y = HALF - 0.14;
-    const lipB = new THREE.Mesh(lipGeo, steel); lipB.position.y = -(HALF - 0.14);
-    const foot = new THREE.Mesh(footGeo, dark); foot.position.y = FLOOR + FOOT / 2;
-    body.add(top, base, lipT, lipB, foot);
+    /* the apparatus: two turned caps; on each face a flange, bolted down, holds the glass in a gasket */
+    const capY = FACE + CAPH / 2;
+    const top = new THREE.Mesh(capGeo, src.no ? engraved(String(src.no).padStart(2, "0"), sx) : metal); top.position.y = FACE;
+    const base = new THREE.Mesh(capGeo, metal); base.position.y = -FACE; base.scale.y = -1;
+    const flT = new THREE.Mesh(flangeGeo, steel); flT.position.y = FACE; flT.scale.y = -1;
+    const flB = new THREE.Mesh(flangeGeo, steel); flB.position.y = -FACE;
+    const foot = new THREE.Mesh(footGeo, dark); foot.position.y = FLOOR;
+    body.add(top, base, flT, flB, foot);
+    for (const s of [1, -1]) {
+      const gk = new THREE.Mesh(ringGeo(RG + 0.004, sx, sz, 0.017), rubber); gk.position.y = s * (FACE - 0.012); g.add(gk);
+    }
+    const spots = around((FIN + FOUT) / 2 * sx, (FIN + FOUT) / 2 * sz, sx > 1 ? 18 : 8);
+    const bolts = new THREE.InstancedMesh(boltGeo, boltMetal, spots.length * 2), o = new THREE.Object3D();
+    spots.forEach(([x, z], k) => [1, -1].forEach((s, h) => {
+      o.position.set(x, s * (FACE - FLT), z); o.rotation.set(s > 0 ? Math.PI : 0, k * 0.7, 0); o.updateMatrix();
+      bolts.setMatrixAt(k * 2 + h, o.matrix);
+    }));
+    g.add(bolts);
     const rx = 0.47 * (sx > 1 ? sx * 0.96 : 1);
-    const r1 = new THREE.Mesh(rodGeo, steel); r1.position.set(-rx, 0, -0.5 * sz);
-    const r2 = new THREE.Mesh(rodGeo, steel); r2.position.set(rx, 0, -0.5 * sz);
+    const r1 = new THREE.Mesh(rodGeo, rodMetal); r1.position.set(-rx, 0, -0.5 * sz);
+    const r2 = new THREE.Mesh(rodGeo, rodMetal); r2.position.set(rx, 0, -0.5 * sz);
     g.add(r1, r2);
+    for (const r of [r1, r2]) for (const s of [1, -1]) {
+      const e = new THREE.Mesh(endGeo, polished); e.position.set(r.position.x, s * (HALF + 0.1 - 0.065), r.position.z); if (s < 0) e.rotation.x = Math.PI; g.add(e);
+    }
     const zb = -0.2 * sz;
     const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, HALF + CAPH - 0.16, zb), new THREE.Vector3(0, HALF + CAPH + 0.5, zb - 0.3),
@@ -336,9 +465,10 @@ function kit() {
     }
 
     const ledMat = new THREE.MeshBasicMaterial({ color: 0x1c170c });
-    const led1 = new THREE.Mesh(ledGeo, ledMat); led1.position.set(0, capY, TR * 1.26 * sz);
-    const led2 = new THREE.Mesh(ledGeo, ledMat); led2.position.set(0, -capY, TR * 1.26 * sz);
+    const led1 = new THREE.Mesh(ledGeo, ledMat); led1.position.set(0, capY, R * sz);
+    const led2 = new THREE.Mesh(ledGeo, ledMat); led2.position.set(0, -capY, R * sz);
     g.add(led1, led2);
+    for (const l of [led1, led2]) { const b = new THREE.Mesh(bezelGeo, bezelMetal); b.position.copy(l.position); b.position.z -= 0.004; g.add(b); }
 
     /* the light it throws on the floor */
     const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({ map: poolTex, color: 0x000000,
@@ -347,7 +477,7 @@ function kit() {
 
     /* what the floor holds of it */
     const mirror = new THREE.Group();
-    mirror.add(new THREE.Mesh(liquidGeo, liquid.material), top.clone(), base.clone(), lipT.clone(), lipB.clone());
+    mirror.add(new THREE.Mesh(liquidGeo, liquid.material), top.clone(), base.clone(), flT.clone(), flB.clone());
     mirror.scale.set(sx, -1, sz); mirror.position.y = FLOOR * 2; g.add(mirror);
 
     return { src, g, sx, sz, liquid, surf, bub, list, name, core, vision, ledMat, pool,
