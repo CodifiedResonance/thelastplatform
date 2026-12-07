@@ -164,8 +164,8 @@ function kit() {
   const steel = new THREE.MeshStandardMaterial({ color: 0x9a9ea6, metalness: 1, roughness: 0.24, roughnessMap: marks, envMap: LAB, envMapIntensity: 0.45 });
   const bezelMetal = new THREE.MeshStandardMaterial({ color: 0x3c3f45, metalness: 1, roughness: 0.26, envMap: LAB, envMapIntensity: 0.55 });
   const rodMetal = new THREE.MeshStandardMaterial({ color: 0x70747c, metalness: 1, roughness: 0.3, envMap: LAB, envMapIntensity: 0.3 });
-  /* the flange: dark steel with a sheen, so the bolts stand out against it */
-  const flangeMetal = new THREE.MeshStandardMaterial({ color: 0x24272c, metalness: 1, roughness: 0.24, roughnessMap: marks, envMap: LAB, envMapIntensity: 0.28 });
+  /* the flange is the cap's own metal: one machined piece, bolted */
+  const flangeMetal = metal;
   const polished = new THREE.MeshStandardMaterial({ color: 0xc2c6cc, metalness: 1, roughness: 0.12, envMap: LAB, envMapIntensity: 0.5 });
   const boltMetal = new THREE.MeshStandardMaterial({ color: 0x8e929a, metalness: 1, roughness: 0.28, vertexColors: true, envMap: LAB, envMapIntensity: 0.5 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x0a0a0b, metalness: 0, roughness: 0.55, envMap: LAB, envMapIntensity: 0.4 });
