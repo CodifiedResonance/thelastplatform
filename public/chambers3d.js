@@ -163,7 +163,8 @@ function kit() {
     anisotropy: 0.7, anisotropyRotation: Math.PI / 2, clearcoat: 0.25, clearcoatRoughness: 0.32, envMap: LAB, envMapIntensity: 0.85 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x9a9ea6, metalness: 1, roughness: 0.24, roughnessMap: marks, envMap: LAB, envMapIntensity: 0.45 });
   const bezelMetal = new THREE.MeshStandardMaterial({ color: 0x3c3f45, metalness: 1, roughness: 0.26, envMap: LAB, envMapIntensity: 0.55 });
-  const rodMetal = new THREE.MeshStandardMaterial({ color: 0x70747c, metalness: 1, roughness: 0.3, envMap: LAB, envMapIntensity: 0.3 });
+  /* drawn after the glass (as if transparent, though it is not), so a rod is never seen through the glass as a line */
+  const rodMetal = new THREE.MeshStandardMaterial({ color: 0x70747c, metalness: 1, roughness: 0.3, envMap: LAB, envMapIntensity: 0.3, transparent: true });
   /* the flange is the cap's own metal: one machined piece, bolted */
   const flangeMetal = metal;
   const polished = new THREE.MeshStandardMaterial({ color: 0xc2c6cc, metalness: 1, roughness: 0.12, envMap: LAB, envMapIntensity: 0.5 });
@@ -205,8 +206,6 @@ function kit() {
           float wisps=fbm(vec3(vP.x*5.,vP.y*2.4-uT*.22,vP.z*5.)-uPh);
           vec3 col=mix(uB,uA,h*h)*(.05+uE*(.42+.16*breath))*(.08+.92*thick*thick)*(.35+1.2*murk);
           col+=uG*uE*pow(thick,4.)*(.16+.14*breath)*(.3+1.4*wisps);
-          float shaft=pow(noise(vec3(vP.x*9.+uT*.3,uT*.25,vP.z*9.)),3.)*smoothstep(lv-1.5,lv,vP.y);
-          col+=uA*uE*shaft*.7;
           float band=exp(-pow((vP.y-(${CORE.toFixed(3)}))/.6,2.));
           float churn=fbm(vec3(vP.x*4.+sin(uT*.3)*.6,vP.y*3.+uT*.3,vP.z*4.)+uPh*2.);
           col+=uG*uF*band*pow(thick,2.)*(.05+.07*(.5+.5*sin(uT*1.15+uPh)))*(.3+1.7*churn);
