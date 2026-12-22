@@ -282,6 +282,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="boostBtn">BOOST</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../machines/machines.js?v=1"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -672,11 +673,13 @@ function buildTrawler(){ // TRAWLER — it feeds on the sky it flies through
   return g;
 }
 
+// the plain machine is always there first; the made one takes its place when it arrives (machines/machines.js)
+function made(plain,key){return function(){const g=plain();try{if(window.MOONMACHINES)window.MOONMACHINES.fit(key,g);}catch(e){}return g;};}
 const VEHICLES=[
-  {key:'ship',  name:'VECTOR',     line:'Built to go fast. It spits fire. It is a spaceship, after all.',       top:330, accel:56,  steer:25, radius:2.2, build:buildShip},
-  {key:'pendulum',name:'PENDULUM', line:'The first machines were clocks. Heavy time is fast time.',              top:305, accel:62,  steer:30, radius:1.5, build:buildPendulum},
-  {key:'sail',  name:'CARAVEL',    line:'No engine. It is carried by light itself.',                            top:360, accel:34,  steer:20, radius:2.6, build:buildCaravel},
-  {key:'trawler',name:'TRAWLER',  line:'It feeds on the sky it flies through. Thick sky is fast sky.',           top:318, accel:46,  steer:24, radius:2.3, build:buildTrawler}
+  {key:'ship',  name:'VECTOR',     line:'Built to go fast. It spits fire. It is a spaceship, after all.',       top:330, accel:56,  steer:25, radius:2.2, build:made(buildShip,'ship')},
+  {key:'pendulum',name:'PENDULUM', line:'The first machines were clocks. Heavy time is fast time.',              top:305, accel:62,  steer:30, radius:1.5, build:made(buildPendulum,'pendulum')},
+  {key:'sail',  name:'CARAVEL',    line:'No engine. It is carried by light itself.',                            top:360, accel:34,  steer:20, radius:2.6, build:made(buildCaravel,'sail')},
+  {key:'trawler',name:'TRAWLER',  line:'It feeds on the sky it flies through. Thick sky is fast sky.',           top:318, accel:46,  steer:24, radius:2.3, build:made(buildTrawler,'trawler')}
 ];
 
 // ------------------------------------------------------------ scene
@@ -1636,6 +1639,7 @@ showVehicle();
 
 // ------------------------------------------------------------ state
 let phase='grid';
+try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return phase!=='grid'&&phase!=='done';});}catch(e){}
 let t=0,raceT=0,cdT=0,cdStep=-1,doneT=0,resShown=false;
 let driftT=0,driftK=0,driftOn=false,raceWentOn=false;   // THE DRIFT: the game within the game
 let hYaw=0,hPit=0,hYawV=0,hPitV=0,camYaw=0,camPit=0;   // heading: only the drift is given one
@@ -1734,6 +1738,7 @@ function afterglow(r){
     }
     if(m.material)m.material.opacity=inK*(halo?0.18+0.26*h:0.5+0.5*h);
   }
+  if(u.cool)u.cool(h,inK);
   if(u.afterL)u.afterL.intensity=inK*2.4*h*(blue?0.55:1);
 }
 // grains are born around the craft, weighted close: at speed, close is what you feel
@@ -2521,7 +2526,7 @@ function buildGhost(){
   ghost=HANDED?{t:HANDED.time,m:HANDED.k,hz:GHOST_HZ,d:HANDED.d,theirs:true}:loadGhost();if(!ghost)return;
   try{
     const def=VEHICLES.filter(function(v){return v.key===ghost.m;})[0]||VEHICLES[0];
-    ghostMesh=def.build();
+    ghostMesh=def.build();ghostMesh.userData.plain=true;   // a ghost keeps its plain shape: it is a memory, not a machine
     const gm=new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:0.15,blending:THREE.AdditiveBlending,depthWrite:false});
     ghostMesh.traverse(function(o){if(o.material)o.material=gm;if(o.userData&&o.userData.flame)o.visible=false;});
     const spark=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),matGlow(0xdff1ff,0.55));ghostMesh.add(spark);   // far ahead, a point of light
