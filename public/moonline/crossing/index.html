@@ -288,8 +288,18 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="touchHint"></div>
 <div id="boostBtn">BOOST</div>
 
+<link rel="preload" as="fetch" crossorigin href="../machines/ship.bin?v=3">
+<link rel="preload" as="image" crossorigin href="../machines/ship-color.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-orm.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-normal.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-glow.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-color-1k.webp?v=3" media="(pointer: coarse)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-orm-1k.webp?v=3" media="(pointer: coarse)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-normal-1k.webp?v=3" media="(pointer: coarse)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-glow-1k.webp?v=3" media="(pointer: coarse)">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../machines/machines.js?v=3"></script>
+<script src="../machines/machines.js?v=5"></script>
+<script src="../machines/sky.js?v=1"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -681,7 +691,7 @@ function buildTrawler(){ // TRAWLER — it feeds on the sky it flies through
 }
 
 // the plain machine is always there first; the made one takes its place when it arrives (machines/machines.js)
-function made(plain,key){return function(){const g=plain();try{if(window.MOONMACHINES)window.MOONMACHINES.fit(key,g);}catch(e){}return g;};}
+function made(plain,key){return function(){const g=plain();try{if(window.MOONMACHINES){window.MOONMACHINES.fit(key,g);g.userData.arrive=function(){try{if(phase==='grid'&&VEHICLES[sel].key===key)BAY.slide[sel]=9;}catch(e){}};}}catch(e){}return g;};}
 const VEHICLES=[
   {key:'ship',  name:'VECTOR',     line:'Built to go fast. It spits fire. It is a spaceship, after all.',       top:330, accel:56,  steer:25, radius:2.2, build:made(buildShip,'ship')},
   {key:'pendulum',name:'PENDULUM', line:'The first machines were clocks. Heavy time is fast time.',              top:305, accel:62,  steer:30, radius:1.5, build:made(buildPendulum,'pendulum')},
@@ -1728,7 +1738,9 @@ showVehicle();
 let phase='grid';
 setTimeout(function(){racers.forEach(function(r){showScars(r.mesh,r.def.key,carriedNow(r.def.key).s);});},0);   // in the bay you see what it has been through
 setInterval(function(){if(phase!=='grid')return;showVehicle();racers.forEach(function(r){const c=carriedNow(r.def.key).s;if(c.length||(r.mesh.userData.scarList||[]).length)showScars(r.mesh,r.def.key,c);});},20000);
-try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return phase!=='grid'&&phase!=='done';});if(window.MOONMACHINES)window.MOONMACHINES.stones('rock',{geos:astGeos,mat:astMat,live:function(){return asteroids.concat(astFree);}});}catch(e){}
+try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return phase!=='grid'&&phase!=='done';},{first:function(){try{return VEHICLES[sel].key;}catch(e){return 'ship';}}});if(window.MOONMACHINES)window.MOONMACHINES.stones('rock',{geos:astGeos,mat:astMat,live:function(){return asteroids.concat(astFree);}});}catch(e){}
+try{if(window.MOONSKY){window.MOONSKY.begin('crossing',{scene:scene,renderer:renderer,galaxy:galaxy,galaxyDim:0.6,sunGlow:sunGlow,stars:[stars1,stars2],moon:moon,planet:planet,pring:pring,home:home,deck:deck,gantry:worldObjs.map(function(q){return q.mesh;}).filter(function(m){const p=m.geometry.parameters;return (p.width===0.8&&p.height===11)||p.width===33.6;}),motes:[dust.material],noGov:1,light:function(){return 1;},busy:function(){return phase!=='grid'&&phase!=='done';}});
+  const f0=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cam){f0.call(scene,r,sc,cam);window.MOONSKY.frame(SKYS,cam);};}}catch(e){}
 let t=0,raceT=0,cdT=0,cdStep=-1,doneT=0,resShown=false;
 let driftT=0,driftK=0,driftOn=false,raceWentOn=false;   // THE DRIFT: the game within the game
 let hYaw=0,hPit=0,hYawV=0,hPitV=0,camYaw=0,camPit=0;   // heading: only the drift is given one
@@ -1781,6 +1793,7 @@ function confirmPick(){
 }
 
 // ------------------------------------------------------------ updates
+let SKYS=0;
 function placeWorld(viewS){
   for(let i=0;i<worldObjs.length;i++){
     worldObjs[i].mesh.position.z=-(worldObjs[i].s-viewS);
@@ -1788,6 +1801,7 @@ function placeWorld(viewS){
   if(phase==='done'&&viewS>FINISH)moon.position.z=-(MOON_S-(FINISH+(viewS-FINISH)*0.015));   // coasting, it barely grows
   moon.rotation.y+=0.00006;
   galaxy.rotation.z+=0.00004;
+  SKYS=viewS;
 }
 function placeRacers(viewS,dt){
   try{placeGhost(viewS);}catch(e){}
@@ -1997,6 +2011,7 @@ function hitPlayer(o){
   player.speed*=lerp(0.62,0.40,sz)*(chain?0.85:1);   // mass matters. so does not learning.
   player.inv=1.0;player.hitFlash=0.3;shake=1+sz*0.6;crash(sz,o?(o.x-player.x):0);
   player.lastHit=raceT;player.rattle=0.32;
+  if(window.MOONSKY&&o)window.MOONSKY.strike((player.x+o.x)/2,(player.y+o.y)/2,player.s+3,player.x>=o.x?1:-1,sz,player.speed);
   if(phase==='race'){const ax=o?Math.abs(o.x-player.x):0,ay=o?Math.abs(o.y-player.y):0,R=player.def.radius;
     addScar(ax>R*0.9?'wing':(ay>R*0.7?'hull':'nose'),0.05+0.15*sz);}
   if(o&&o.vx!==undefined){                       // the rock feels it too — equal and opposite

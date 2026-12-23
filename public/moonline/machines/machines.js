@@ -441,16 +441,20 @@ MAKE.trawler=function(K,u){
 
 // ---- taking the plain one's place. never in the middle of a crossing.
 let busy=function(){return false;};
+let GAVE=false;
+function veil(w,l){w.old.forEach(function(o){o.traverse(function(c){c.layers.set(l);});});}
+function show(w){if(w.g.userData.waiting){w.g.userData.waiting=false;veil(w,0);}}
 function settle(){
   if(W.light)for(let i=0;i<ICEL.length;i++)ICEL[i].value=Math.max(0.0,Math.min(1.2,W.light()));
-  if(busy())return;
+  if(busy()){WAIT.forEach(show);return;}
   while(STONE.length)STONE.pop()();
   for(let i=WAIT.length-1;i>=0;i--){const w=WAIT[i],K=KIT[w.key];if(!K||!K.ready)continue;
     WAIT.splice(i,1);
-    if(w.g.userData.plain)continue;
+    if(w.g.userData.plain){show(w);continue;}
+    const waited=w.g.userData.waiting;w.g.userData.waiting=false;
     try{const u={},n=MAKE[w.key](K,u);u.anim(0.016,{n:0,speed:0,boost:false,den:0.5});
-      w.old.forEach(function(o){w.g.remove(o);});w.g.add(n);w.g.userData.anim=function(dt,st){u.anim(dt,st);u.wound(n,dt);};w.g.userData.scars=u.scars;if(w.g.userData.scarList)u.scars(w.g.userData.scarList);(w.g.userData.scarM||[]).forEach(function(o){w.g.remove(o);});w.g.userData.scarM=[];w.g.userData.cool=u.cool||null;w.g.userData.after=[];w.g.userData.made=true;
-    }catch(e){try{console.warn('machine',w.key,e);}catch(_){}}
+      w.old.forEach(function(o){w.g.remove(o);});w.g.add(n);w.g.userData.anim=function(dt,st){u.anim(dt,st);u.wound(n,dt);};w.g.userData.scars=u.scars;if(w.g.userData.scarList)u.scars(w.g.userData.scarList);(w.g.userData.scarM||[]).forEach(function(o){w.g.remove(o);});w.g.userData.scarM=[];w.g.userData.cool=u.cool||null;w.g.userData.after=[];w.g.userData.made=true;if(waited&&w.g.userData.arrive)w.g.userData.arrive();
+    }catch(e){show(w);w.old.forEach(function(o){o.traverse(function(c){c.layers.set(0);});});try{console.warn('machine',w.key,e);}catch(_){}}
   }
 }
 // ---- what is out there. rock you could have visited: Eros, Itokawa, Bennu, a hard shard, a pile. and ring ice: frost, loosely holding on.
@@ -480,12 +484,90 @@ function stones(fam,o){
   });settle();}).catch(function(e){try{console.warn('stones',e);}catch(_){}});
 }
 const ICEL=[];
+// ---- cloud. not a thing with a surface: drops of iron, condensing out of a sky too hot to hold it any other way, and raining back.
+// each was lit from six sides when it was made, so it can be lit here from wherever the star has got to. what fills the frame is what hits you.
+const LIVE=[];
+const NZ3=`float h3(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n3(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h3(i),h3(i+vec2(1.0,0.0)),f.x),mix(h3(i+vec2(0.0,1.0)),h3(i+vec2(1.0,1.0)),f.x),f.y);}`;
+function clouds(fam,o){   // o: geos, mat, live(), star() where the star is, light(), warm() how much the ground gives back, fog
+  const tex=function(n){return new Promise(function(ok,no){new THREE.TextureLoader().load(BASE+fam+'-'+n+(LO?'-1k':'')+'.webp?v='+V,function(t){t.anisotropy=2;ok(t);},undefined,no);});};
+  const pl=o.pal||{},v3=function(a){return {value:new THREE.Vector3(a[0],a[1],a[2])};};
+  Promise.all([tex('a'),tex('b'),tex('m')]).then(function(r){
+    const U={pS:v3(pl.star||[0.90,0.95,1.0]),pB:v3(pl.below||[0.496,0.124,0.040]),pA:v3(pl.air||[0.55,0.65,1.0]),pC:v3(pl.core||[0.165,0.0255,0.0048]),pR:v3(pl.rain||[1.35,0.54,0.162]),pK:{value:pl.air?pl.airK||4:1},uBo:{value:0},uTh:{value:pl.thin||1},tA:{value:r[0]},tB:{value:r[1]},tM:{value:r[2]},uT:{value:0},uS:{value:new THREE.Vector3(0,0,-1)},uL:{value:1},uW:{value:1},uF:{value:0.0018},uFc:{value:new THREE.Color(0,0,0)}};
+    const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+      vertexShader:`attribute float fl;attribute float sd;uniform vec3 uS;varying vec2 vUv;varying vec2 vQ;varying vec3 vL;varying float vF;varying float vD;varying float vSd;
+        void main(){vUv=uv;vQ=position.xy;vF=fl;vSd=sd;float s=length(modelMatrix[0].xyz)/1.5*1.12;vec4 c=modelViewMatrix*vec4(0.0,0.0,0.0,1.0);
+          vec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);up=normalize(vec3(up.xy,0.0));vec3 rt=vec3(up.y,-up.x,0.0);   // it faces you, and rains down
+          vec4 p=c;p.xyz+=(rt*position.x+up*position.y)*s;vD=-c.z;
+          vec3 l=normalize((viewMatrix*vec4(uS,1.0)).xyz-c.xyz);vL=vec3(dot(l,rt),dot(l,up),l.z);gl_Position=projectionMatrix*p;}`,
+      fragmentShader:`uniform sampler2D tA,tB,tM;uniform float uT,uL,uW,uF,pK,uBo,uTh;uniform vec3 uFc,pS,pB,pA,pC,pR;varying vec2 vUv;varying vec2 vQ;varying vec3 vL;varying float vF;varying float vD;varying float vSd;
+        `+NZ3+`
+        void main(){float T=uT+vSd*37.0;
+          vec2 w=vec2(n3(vQ*2.3+vec2(0.0,-T*0.35)),n3(vQ*2.3+vec2(9.0,-T*0.30)))-0.5;vec2 e=smoothstep(vec2(1.5),vec2(1.2),abs(vQ-vec2(0.0,-0.3)));
+          vec2 u=vUv+w*vec2(vF,1.0)*0.016*e.x*e.y;                                         // it is turning over, slowly
+          vec3 a=texture2D(tA,u).rgb,b=texture2D(tB,u).rgb,m=texture2D(tM,u).rgb;a*=a*1.25;b*=b*1.25;
+          float R=vF>0.0?a.r:a.g,L=vF>0.0?a.g:a.r;vec3 q=vL*vL;
+          float li=(vL.x>0.0?R:L)*q.x+(vL.y>0.0?a.b:b.r)*q.y+(vL.z>0.0?b.g:b.b*(0.42+0.75*smoothstep(-0.45,0.75,dot(vQ,normalize(vL.xy+vec2(0.0,0.05))))))*q.z;   // the lining is brightest toward the star
+          vec3 c=pS*li*uL*1.15+pB*b.r*uW+pA*(a.b*0.030+b.g*0.018)*pK+pS*b.g*uL*0.24+pC*m.b;
+          float ph=fract(T*0.55),p2=fract(T*0.55+0.5);                                      // the rain falls: two passes of it, one fading as the other comes
+          float rn=texture2D(tM,vUv+vec2(0.0,ph*0.085)).g*(1.0-abs(ph*2.0-1.0))+texture2D(tM,vUv+vec2(0.0,p2*0.085)).g*(1.0-abs(p2*2.0-1.0));
+          float fk=uF*vD;float f=exp(-fk*fk);float near=smoothstep(3.0,15.0,vD);
+          float al=m.r*uTh;
+          // where it is too hot for iron to stay iron: the edges go first, in threads, and stream up and away. what is left is still what hits you
+          if(uBo>0.01){float q1=n3(vQ*3.1+vec2(vSd*9.0,-T*0.9)),q2=n3(vQ*8.3+vec2(3.0,-T*2.1));float ed=length(vQ/vec2(1.22,0.92));float eat=smoothstep(0.52,1.05,ed+(q1*0.65+q2*0.35-0.5)*0.75);
+            float rim=eat*(1.0-eat)*4.0;al*=1.0-eat*uBo;c+=(vec3(1.0,0.36,0.09)*rim*0.95+vec3(1.0,0.62,0.30)*rim*rim*0.55)*uBo*smoothstep(0.03,0.4,m.r);
+            float wisp=smoothstep(0.55,0.85,n3(vec2(vQ.x*5.0,vQ.y*1.6-T*2.6)+q1))*smoothstep(1.15,0.45,vQ.y)*smoothstep(0.35,0.7,vQ.y)*smoothstep(1.05,0.3,abs(vQ.x));al=max(al,wisp*0.42*uBo);c+=vec3(0.9,0.30,0.10)*wisp*0.35*uBo;}
+          al*=near*mix(1.0,f,0.35);c=mix(uFc,c,f);
+          gl_FragColor=vec4(c,1.0);
+          #include <tonemapping_fragment>
+          gl_FragColor=vec4(gl_FragColor.rgb*al+pR*rn*near*f,al);}`});
+    LIVE.push(function(){U.uT.value=(performance.now()/1000)%3600;U.uS.value.copy(o.star());U.uL.value=o.light();U.uW.value=o.warm();if(o.boil)U.uBo.value+=(Math.max(0,Math.min(1,o.boil()))-U.uBo.value)*0.04;if(o.fog){U.uF.value=o.fog.density;U.uFc.value.copy(o.fog.color);}});
+    const G=[];for(let i=0;i<8;i++){const k=i%4,fl=i<4?1:-1,u0=(k%2)*0.5,v0=k<2?0.5:0.0,g=new THREE.BufferGeometry(),x=1.5,y0=-1.75,y1=1.15,A=fl>0?u0:u0+0.5,B=fl>0?u0+0.5:u0;
+      g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-x,y0,0,x,y0,0,x,y1,0,-x,y1,0]),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([A,v0,B,v0,B,v0+0.5,A,v0+0.5]),2));
+      g.setAttribute('fl',new THREE.BufferAttribute(new Float32Array([fl,fl,fl,fl]),1));const q=i/8;g.setAttribute('sd',new THREE.BufferAttribute(new Float32Array([q,q,q,q]),1));g.setIndex([0,1,2,0,2,3]);
+      g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),3.2);G.push(g);}
+    STONE.push(function(){o.geos.length=0;G.forEach(function(g){o.geos.push(g);});CLOUD=mat;
+      o.live().forEach(function(a){a.mesh.geometry=G[(Math.random()*8)|0];a.mesh.material=mat;});window.MOONMACHINES.stonesReady=true;});
+    settle();}).catch(function(e){try{console.warn('clouds',e);}catch(_){}});
+}
+let CLOUD=null,HOTG=null,RINGG=null;
+// a swell in the gas, coming up from behind: a rolled ring, the kind smoke makes. catch it and it carries you.
+function swell(mesh,rgb){
+  if(!RINGG){RINGG=new THREE.PlaneGeometry(23,23);}
+  const op={value:0},T={value:0},sd=Math.random()*50;mesh.geometry=RINGG;
+  mesh.material=new THREE.ShaderMaterial({uniforms:{uO:op,uT:T,uC:{value:new THREE.Vector3(rgb[0],rgb[1],rgb[2])}},transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+    vertexShader:'varying vec2 q;varying float vD;void main(){q=position.xy/7.0;vec4 c=modelViewMatrix*vec4(position,1.0);vD=-c.z;gl_Position=projectionMatrix*c;}',
+    fragmentShader:'uniform float uO,uT;uniform vec3 uC;varying vec2 q;varying float vD;'+NZ3+`
+      void main(){float r=length(q),a=atan(q.y,q.x);vec2 d=q/max(r,0.001);float n=n3(d*2.6+vec2(uT*0.25,r*3.0-uT*1.6))*0.55+n3(d*7.0+vec2(r*7.0-uT*3.0,uT*0.4))*0.45;
+        float x=(r-1.0-(n-0.5)*0.16)/0.20;float tube=exp(-x*x)*(0.35+1.15*n)+0.35*exp(-x*x*9.0);float veil=0.10*smoothstep(1.0,0.2,r)*n;
+        gl_FragColor=vec4(uC*(tube+veil)*uO*4.6*smoothstep(1.62,1.35,r)*smoothstep(3.0,22.0,vD),1.0);}`});
+  mesh.onBeforeRender=function(){op.value=mesh.material.opacity;T.value=(performance.now()/1000)%3600+sd;};
+}
+// a column of gas hotter than the air it is rising through. it does not break you. it scalds.
+function column(mesh,w){
+  if(!HOTG){HOTG=new THREE.PlaneGeometry(1,1);HOTG.boundingSphere=new THREE.Sphere(new THREE.Vector3(),40);}
+  const op={value:0},T={value:0},sd=Math.random()*50;mesh.geometry=HOTG;
+  mesh.material=new THREE.ShaderMaterial({uniforms:{uO:op,uT:T},transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+    vertexShader:`varying vec2 q;varying float vD;void main(){q=vec2(position.x*2.0,position.y);vec4 c=modelViewMatrix*vec4(0.0,-9.0,0.0,1.0);vec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);up=normalize(vec3(up.xy,0.0));
+      vec4 p=c;p.xyz+=vec3(up.y,-up.x,0.0)*position.x*`+(w*2).toFixed(2)+`+up*position.y*62.0;vD=-c.z;gl_Position=projectionMatrix*p;}`,
+    fragmentShader:`uniform float uO,uT;varying vec2 q;varying float vD;`+NZ3+`
+      void main(){float y=q.y+0.5;float wob=(n3(vec2(y*5.0-uT*1.3,3.0))-0.5)*0.30*(0.3+y);float x=(q.x+wob)/(0.62+0.38*y);
+        vec2 p=vec2(x*2.6,y*7.0-uT*2.4);float n=n3(p+n3(p*1.7)*1.4)*0.6+n3(p*vec2(3.1,2.0)+4.0)*0.4;
+        float b=smoothstep(1.0,0.15,abs(x))*smoothstep(0.0,0.10,y)*smoothstep(1.0,0.55,y);float f=b*(0.50+0.85*smoothstep(0.30,0.85,n));
+        vec3 c=mix(vec3(0.95,0.20,0.04),vec3(1.0,0.66,0.32),clamp(f*(1.1-0.5*y),0.0,1.0));gl_FragColor=vec4(c*f*uO*3.1*smoothstep(2.0,16.0,vD),1.0);}`});
+  mesh.onBeforeRender=function(){op.value=mesh.material.opacity;T.value=(performance.now()/1000)%3600+sd;};
+}
 window.MOONMACHINES={
-  stones:stones,
+  clouds:clouds,cloud:function(m){if(CLOUD)m.material=CLOUD;},column:column,swell:swell,frame:function(){for(let i=0;i<LIVE.length;i++)LIVE[i]();},
+  stones:stones,env:env,
   begin:function(r,isBusy,world){renderer=r;busy=isBusy||busy;if(world)for(const k in world)W[k]=world[k];setInterval(settle,250);
-    let p=Promise.resolve();['ship','pendulum','sail','trawler'].forEach(function(k){p=p.then(function(){return load(k);}).catch(function(){});});},
-  fit:function(key,g){WAIT.push({key:key,g:g,old:g.children.slice()});return g;},
-  scars:function(g,list){g.userData.scarList=list;if(g.userData.scars){g.userData.scars(list);return true;}return false;},   // false: still the plain one
+    let p=Promise.resolve();const first=W.first&&W.first(),L=['ship','pendulum','sail','trawler'].sort(function(a,b){return (b===first)-(a===first);});
+    L.forEach(function(k){p=p.then(function(){return load(k);}).catch(function(){WAIT.forEach(function(w){if(w.key===k)show(w);});});});
+    setTimeout(function(){GAVE=true;WAIT.forEach(show);},9000);},
+  // you never watch one machine turn into another. the plain one stays out of sight while the made one is on its way,
+  // and is only shown if you launch before it lands, or it is not coming.
+  fit:function(key,g){const w={key:key,g:g,old:g.children.slice()};if(!GAVE){veil(w,31);g.userData.waiting=true;}WAIT.push(w);return g;},
+  scars:function(g,list){g.userData.scarList=list;if(g.userData.waiting)return true;if(g.userData.scars){g.userData.scars(list);return true;}return false;},   // false: still the plain one
   want:function(key){if(renderer)load(key);},
   kit:KIT
 };

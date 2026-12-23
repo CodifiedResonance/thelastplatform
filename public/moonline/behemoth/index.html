@@ -51,7 +51,7 @@ canvas{display:block}
 #announce.show{color:rgba(232,234,238,.85)}
 #countdown{position:fixed;top:34%;width:100%;text-align:center;font-size:62px;font-weight:500;
   letter-spacing:.24em;pointer-events:none;color:#e8eaee}
-#veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff0d2}
+#veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 78% 78% at 50% 46%,rgba(255,226,182,0) 38%,rgba(255,214,160,0.62) 145%)}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;
   background:radial-gradient(ellipse at center,rgba(255,84,52,0) 42%,rgba(255,64,42,.55) 100%)}
 
@@ -214,6 +214,12 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
   #gHint{font-size:8.5px;letter-spacing:.2em;margin-top:9px}
   .hD{display:none}.hM{display:inline}
 }
+#gCrew{display:none;font-size:10px;line-height:1.75;letter-spacing:.06em;color:rgba(232,234,238,.6);margin:2px 0 8px;
+  border-left:1px solid rgba(232,234,238,.18);padding:2px 0 2px 10px}
+#gCrew b{font-weight:500;color:rgba(232,234,238,.86)}
+#gCrew .cl{color:rgba(232,234,238,.42)}
+#gCrew .cw{color:rgba(232,234,238,.8);margin-top:3px}
+@media (max-width:600px){#gCrew{font-size:9.5px;line-height:1.6}#gCrew .cl{display:none}}
 #hudGhost{font-size:10px;letter-spacing:.2em;color:rgba(191,227,255,.62);margin-left:14px}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
 </style>
@@ -251,6 +257,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
         <div id="vLine"></div>
         <div id="vTraits"></div>
         <div id="vHow"></div>
+        <div id="gCrew"></div>
         <div class="bar"><span class="lbl">top speed</span><i><b id="bTop"></b></i></div>
         <div class="bar"><span class="lbl">acceleration</span><i><b id="bAcc"></b></i></div>
         <div class="bar"><span class="lbl">handling</span><i><b id="bHan"></b></i></div>
@@ -287,7 +294,18 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="touchHint"></div>
 <div id="boostBtn">BOOST</div>
 
+<link rel="preload" as="fetch" crossorigin href="../machines/ship.bin?v=3">
+<link rel="preload" as="image" crossorigin href="../machines/ship-color.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-orm.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-normal.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-glow.webp?v=3" media="(pointer: fine)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-color-1k.webp?v=3" media="(pointer: coarse)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-orm-1k.webp?v=3" media="(pointer: coarse)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-normal-1k.webp?v=3" media="(pointer: coarse)">
+<link rel="preload" as="image" crossorigin href="../machines/ship-glow-1k.webp?v=3" media="(pointer: coarse)">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../machines/machines.js?v=5"></script>
+<script src="../machines/sky.js?v=1"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -683,11 +701,13 @@ function buildTrawler(){ // TRAWLER — it feeds on the sky it flies through
   return g;
 }
 
+// the plain machine is always there first; the made one takes its place when it arrives (machines/machines.js)
+function made(plain,key){return function(){const g=plain();try{if(window.MOONMACHINES){window.MOONMACHINES.fit(key,g);g.userData.arrive=function(){try{if(phase==='grid'&&VEHICLES[sel].key===key)BAY.slide[sel]=9;}catch(e){}};}}catch(e){}return g;};}
 const VEHICLES=[
-  {key:'ship',  name:'VECTOR',     line:'Built to go fast. It spits fire. It is a spaceship, after all.',       top:330, accel:56,  steer:25, radius:2.2, build:buildShip},
-  {key:'pendulum',name:'PENDULUM', line:'The first machines were clocks. Heavy time is fast time.',              top:305, accel:62,  steer:30, radius:1.5, build:buildPendulum},
-  {key:'sail',  name:'CARAVEL',    line:'No engine. It is carried by light itself.',                            top:360, accel:34,  steer:20, radius:2.6, build:buildCaravel},
-  {key:'trawler',name:'TRAWLER',  line:'It feeds on the sky it flies through. Thick sky is fast sky.',           top:318, accel:46,  steer:24, radius:2.3, build:buildTrawler}
+  {key:'ship',  name:'VECTOR',     line:'Built to go fast. It spits fire. It is a spaceship, after all.',       top:330, accel:56,  steer:25, radius:2.2, build:made(buildShip,'ship')},
+  {key:'pendulum',name:'PENDULUM', line:'The first machines were clocks. Heavy time is fast time.',              top:305, accel:62,  steer:30, radius:1.5, build:made(buildPendulum,'pendulum')},
+  {key:'sail',  name:'CARAVEL',    line:'No engine. It is carried by light itself.',                            top:360, accel:34,  steer:20, radius:2.6, build:made(buildCaravel,'sail')},
+  {key:'trawler',name:'TRAWLER',  line:'It feeds on the sky it flies through. Thick sky is fast sky.',           top:318, accel:46,  steer:24, radius:2.3, build:made(buildTrawler,'trawler')}
 ];
 
 // ------------------------------------------------------------ scene
@@ -1067,7 +1087,7 @@ function spawnBand(playerS,playerY,sec){   // the breath carries knots in bands.
 function spawnAst(playerS,playerY,sec){
   let a=astFree.pop();
   if(!a){
-    const m=new THREE.Mesh(astGeos[(Math.random()*3)|0],astMat);
+    const m=new THREE.Mesh(astGeos[(Math.random()*astGeos.length)|0],astMat);if(window.MOONMACHINES)window.MOONMACHINES.cloud(m);
     scene.add(m); a={mesh:m};
   }
   const sc=rand(1.0,3.4);
@@ -1083,7 +1103,7 @@ const plumes=[],plmFree=[];
 const plmGeo=new THREE.TorusGeometry(7,0.7,10,40);
 function spawnPlume(playerS){
   let sp=plmFree.pop();
-  if(!sp){const mesh=new THREE.Mesh(plmGeo,matGlow(0xaebef0,0));scene.add(mesh);sp={mesh:mesh};}
+  if(!sp){const mesh=new THREE.Mesh(plmGeo,matGlow(0xaebef0,0));if(window.MOONMACHINES)window.MOONMACHINES.swell(mesh,[0.42,0.52,1.0]);scene.add(mesh);sp={mesh:mesh};}
   sp.s=playerS-rand(260,420);              // it starts behind you. it will catch you.
   sp.x=rand(-8,8); sp.y=rand(-1,5);
   sp.vs=(player?player.speed:280)+rand(90,150);
@@ -1428,6 +1448,83 @@ function readHands(){
 function inputDir(){return phase==='race'?{x:tickIn.x,y:tickIn.y}:inputDirLive();}
 function boostHeld(){return phase==='race'?tickIn.b:boostHeldLive();}
 
+// ------------------------------------------------------------ the machine remembers
+// a hit leaves a scar, and the scar stays. a hangar crew mends it in real time: twelve hours, half; a day, whole.
+// take it early and it flies with what they had not got to. here on the proving ground it shows and does not slow you:
+// a line must re-run the same for everyone, so nothing below may ever touch the simulation.
+const E2_DAY=24*3600*1000;
+const PARTS={ship:{nose:'nose cone',hull:'hull plate',wing:'wing edge',drive:'nozzle ring'},
+  pendulum:{nose:'forward bob',hull:'drum',wing:'regulator fin',drive:'escapement'},
+  sail:{nose:'prow',hull:'hull',wing:'sail',drive:'spar'},
+  trawler:{nose:'intake ring',hull:'spine',wing:'vane',drive:'engine'}};
+const MEND={nose:'refaced',hull:'patched',wing:'trued',drive:'realigned'};
+function machLive(){return !WITNESSING&&!REPLAY&&!!player;}   // a crossing flown here and now, by this pilot
+function machKey(k){return 'moonline.e1.machine.'+k;}
+function loadMach(k){try{const v=localStorage.getItem(machKey(k));const m=v?JSON.parse(v):null;return (m&&m.scars&&m.scars.length&&m.landed)?m:null;}catch(e){return null;}}
+function saveMach(k,o){try{if(!o||!o.scars||!o.scars.length)localStorage.removeItem(machKey(k));else localStorage.setItem(machKey(k),JSON.stringify(o));}catch(e){}}
+// the crew works through the scars worst first. together they take a day, whatever the damage.
+function crewPlan(m){
+  const tot=m.scars.reduce(function(a,s){return a+s.w;},0)||1;let at=m.landed;
+  return m.scars.slice().sort(function(a,b){return b.w-a.w;}).map(function(s){const st=at;at+=(m.m0?E2_DAY*(1-m.m0):E2_DAY)*s.w/tot;return {p:s.p,w:s.w,o:s.o||s.w,st:st,en:at};});
+}
+function machNow(k,now){   // what is left of each scar right now, and how far the crew has got
+  const m=loadMach(k);if(!m)return {scars:[],mend:1,plan:[],m:null};
+  const plan=crewPlan(m);
+  const left=plan.map(function(q){const f=now>=q.en?0:(now<=q.st?1:(q.en-now)/(q.en-q.st));return {p:q.p,w:Math.round(q.w*f*100)/100,o:q.o};})
+    .filter(function(s){return s.w>0;});
+  return {scars:left,mend:clamp((m.m0||0)+(now-m.landed)/E2_DAY,0,1),plan:plan,m:m};
+}
+let CARRIED={s:[],rel:100};   // what it leaves the hangar with: [{p,w,o}], released at %
+let RUNSCARS=[];              // what this crossing does to it: [part, hundredths]
+function carriedNow(k){const n=machNow(k,Date.now());return {s:n.scars,rel:Math.round(n.mend*100)};}
+function endScars(){          // what it comes home with: what it left with, and what this crossing did
+  const m={};CARRIED.s.forEach(function(s){m[s.p]={p:s.p,w:s.w,o:s.o};});
+  RUNSCARS.forEach(function(s){const w=s[1]/100,q=m[s[0]]||(m[s[0]]={p:s[0],w:0,o:0});q.w=Math.min(1,q.w+w);q.o=Math.min(1,Math.max(q.o,q.w));});
+  return Object.keys(m).sort().map(function(k){return m[k];});
+}
+function showScars(mesh,key,list){try{(mesh.userData.scarM||[]).forEach(function(o){mesh.remove(o);});mesh.userData.scarM=[];
+  if(window.MOONMACHINES&&window.MOONMACHINES.scars(mesh,list))return;   // the made ones carry their own damage
+  scarMarks(mesh,key,list.map(function(s){return [s.p,Math.round(s.w*100)];}));}catch(e){}}
+const SCARPOS={ship:{nose:[0,0.5,-2.6],hull:[0.55,0.62,0.4],wing:[2.1,0.1,1.7],drive:[0,0.95,3.4]},
+  pendulum:{nose:[0,0.8,-2.9],hull:[0,0.86,0],wing:[1.0,-0.08,1.3],drive:[0,1.4,0]},
+  sail:{nose:[0,0.42,-2.9],hull:[0,0.4,0.6],wing:[1.9,2.2,0.68],drive:[0,3.38,0.6]},
+  trawler:{nose:[1.45,1.6,-2.2],hull:[0,0.38,0.6],wing:[1.1,0.16,1.6],drive:[0,0.48,2.9]}};
+function scarMarks(mesh,key,list){   // you see it: scorches, and a crack still glowing where it is fresh
+  if(!mesh)return;
+  (mesh.userData.scarM||[]).forEach(function(o){mesh.remove(o);});mesh.userData.scarM=[];
+  const P=SCARPOS[key]||SCARPOS.ship,cnt={};
+  list.forEach(function(s){
+    const w=s[1]/100;if(w<0.03)return;const k=s[0],pos=P[k]||[0,0.5,0];
+    const n=(cnt[k]=(cnt[k]||0)+1),side=(n%2===0?-1:1);
+    const sc=new THREE.Mesh(new THREE.SphereGeometry(0.3+w*0.5,10,8),new THREE.MeshBasicMaterial({color:(key==='ship'?0x5a5047:0x0b0907),transparent:true,opacity:0.55+0.4*Math.min(1,w*2)}));   // ash on black glass; soot on the pale ones
+    sc.scale.set(1,0.22,0.8);sc.position.set(pos[0]*side,pos[1],pos[2]+(n-1)*0.3);
+    if(key==='sail'&&k==='wing')sc.scale.set(1,0.9,0.12);   // a burn in the sail
+    mesh.add(sc);mesh.userData.scarM.push(sc);
+    if(w>0.1){const cr=new THREE.Mesh(new THREE.BoxGeometry(0.6+w*1.1,0.05,0.06),matGlow(0xff6a2a,0.35+0.4*Math.min(1,w)));
+      cr.position.set(sc.position.x,sc.position.y+0.06,sc.position.z);cr.rotation.y=0.5*side;mesh.add(cr);mesh.userData.scarM.push(cr);}
+  });
+}
+function addScar(part,w){
+  RUNSCARS.push([part,Math.max(1,Math.round(w*100))]);
+  if(machLive()){try{saveMach(player.def.key,{v:1,landed:Date.now(),scars:endScars()});}catch(e){}}   // kept the moment it happens: leaving does not undo it
+  if(player&&!WITNESSING)showScars(player.mesh,player.def.key,endScars().map(function(q){return {p:q.p,w:q.w,o:q.o,f:q.p===part};}));
+}
+function crewHTML(k){
+  const name=(VEHICLES.filter(function(v){return v.key===k;})[0]||{}).name||'';
+  const now=Date.now(),n=machNow(k,now);if(!n.m)return '';
+  if(!n.scars.length){saveMach(k,null);return '';}
+  const P=PARTS[k]||PARTS.ship;
+  const hm=function(ms){const d=new Date(ms);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);};
+  let log=[];
+  n.plan.forEach(function(q){if(q.en<=now)log.push('<div class="cl">'+hm(q.en)+' '+P[q.p]+' '+MEND[q.p]+'</div>');});
+  const cur=n.plan.filter(function(q){return q.st<=now&&q.en>now;})[0];
+  if(cur)log.push('<div class="cl">now \u00b7 '+P[cur.p]+' \u00b7 the crew is on it</div>');
+  log=log.slice(-3);
+  const left=Math.max(0,E2_DAY*(1-n.mend)),h=Math.floor(left/3600000),mi=Math.floor((left%3600000)/60000);
+  return '<b>crew on '+name+' \u00b7 '+Math.round(n.mend*100)+'% mended</b>'+log.join('')+
+    '<div class="cw">leave it '+(h?h+' h ':'')+mi+' m and '+name+' will be whole.</div>';
+}
+
 // ------------------------------------------------------------ grid ui
 let sel=0;
 function showVehicle(){
@@ -1441,6 +1538,8 @@ function showVehicle(){
   const HOWTO={ship:'Hold the burn \u2014 it escalates, and it heats. Inside the stream the moving gas carries the heat away. Across the crosswind the burn is wasted.',pendulum:'Gas this thick damps a pendulum \u2014 but the planet breathes, and a pendulum pushed in time with a rhythm grows. Hold on the in-breath; let go on the out-breath.',sail:'This star is too dim to sail by. Trim to the planet\u2019s breath instead: the stream is your wind, and a crosswind throws a full sail hard.',trawler:'Hold to open the scoop. Everything here is food. Gas moving with you fills the scoop slowly; still gas fills it fast, and drags.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
   $('vHow').textContent=HOWTO[d.key]||'';
+  try{const ch=crewHTML(d.key);$('gCrew').innerHTML=ch;$('gCrew').style.display=ch?'block':'none';
+    $('btnLaunch').textContent=ch?'REQUEST EARLY RELEASE':'LAUNCH';}catch(e){}
   bTop.style.width=Math.round(d.top/360*100)+'%';
   bAcc.style.width=Math.round(d.accel/70*100)+'%';
   bHan.style.width=Math.round(d.steer/32*100)+'%';
@@ -1562,6 +1661,12 @@ showVehicle();
 
 // ------------------------------------------------------------ state
 let phase='grid';
+setTimeout(function(){racers.forEach(function(r){showScars(r.mesh,r.def.key,carriedNow(r.def.key).s);});},0);   // in the bay you see what it has been through
+setInterval(function(){if(phase!=='grid')return;showVehicle();racers.forEach(function(r){const c=carriedNow(r.def.key).s;if(c.length||(r.mesh.userData.scarList||[]).length)showScars(r.mesh,r.def.key,c);});},20000);
+try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return phase!=='grid'&&phase!=='done';},{first:function(){try{return VEHICLES[sel].key;}catch(e){return 'ship';}},   // a red dwarf, small and patient, and the blue of the gas all round you
+    ground:[0.016,0.021,0.046],side:{d:[0.17,0.13,-0.98],c:[0.62,0.20,0.10],w:0.955},light:function(){return 0.45+0.55*lightLevel;}});if(window.MOONMACHINES)window.MOONMACHINES.clouds('iron',{geos:astGeos,live:function(){return asteroids.concat(astFree);},star:function(){return star.position;},light:function(){return (0.35+lightLevel*0.5);},warm:function(){return 1;},fog:scene.fog,pal:{star:[1.0,0.60,0.46],below:[0.050,0.066,0.150],air:[0.42,0.54,1.0],airK:5,core:[0.020,0.028,0.080],rain:[0,0,0]}});}catch(e){}
+try{if(window.MOONSKY){window.MOONSKY.begin('behemoth',{scene:scene,renderer:renderer,galaxy:galaxy,galaxyDim:0.55,sunGlow:sunGlow,stars:[stars1,stars2],planet:planet,star:star,halo:starHalo,motes:[iceMat,dust.material],threads:{list:ribbons,rgb:[0.34,0.42,0.95]},den:function(){return denLvl;},wind:function(){return windX||0;},t:function(){return t;},light:function(){return lightLevel;},busy:function(){return phase!=='grid'&&phase!=='done';}});
+  const f0=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cam){f0.call(scene,r,sc,cam);window.MOONSKY.frame(SKYS,cam);};}}catch(e){}
 let t=0,raceT=0,cdT=0,cdStep=-1,doneT=0,resShown=false;
 let driftT=0,driftK=0,driftOn=false,raceWentOn=false;   // THE DRIFT: the game within the game
 let hYaw=0,hPit=0,hYawV=0,hPitV=0,camYaw=0,camPit=0;    // heading: only the drift is given one
@@ -1599,11 +1704,16 @@ function confirmPick(){
   racers.forEach(function(r){r.vx=0;r.vy=0;r.xOff=0;});
   splits={};splitMark=0;splitIdx=-1;openShown=false;anchorK=0;
   driftT=0;driftK=0;driftOn=false;raceWentOn=false;hYaw=0;hPit=0;hYawV=0;hPitV=0;camYaw=0;camPit=0;
+  RUNSCARS=[];CARRIED=REPLAY?{s:[],rel:100}:carriedNow(player.def.key);
+  if(machLive()&&CARRIED.s.length){saveMach(player.def.key,{v:1,landed:Date.now(),m0:CARRIED.rel/100,scars:CARRIED.s});   // out of the hangar: the crew's unfinished work waits for it
+    annEl.textContent='released at '+CARRIED.rel+'%, at the pilot\u2019s request';annEl.classList.add('show');annT=0;}
+  if(!WITNESSING)showScars(player.mesh,player.def.key,CARRIED.s);
   phase='count';cdT=0;cdStep=-1;
   try{$('btnRestart').style.display='block';}catch(e){}
 }
 
 // ------------------------------------------------------------ updates
+let SKYS=0;
 function placeWorld(viewS){
   for(let i=0;i<worldObjs.length;i++){
     worldObjs[i].mesh.position.z=-(worldObjs[i].s-viewS);
@@ -1617,8 +1727,10 @@ function placeWorld(viewS){
   starHalo.position.set(star.position.x,star.position.y,star.position.z);
   starHalo.scale.set(ss*1.5,ss*1.5,ss*1.5);
   galaxy.rotation.z+=0.00004;
+  SKYS=viewS;
 }
 function placeRacers(viewS,dt){
+  if(window.MOONMACHINES)window.MOONMACHINES.frame();
   try{placeGhost(viewS);}catch(e){}
   for(let i=0;i<racers.length;i++){
     const r=racers[i];
@@ -1660,6 +1772,7 @@ function afterglow(r){
     }
     if(m.material)m.material.opacity=inK*(halo?0.18+0.26*h:0.5+0.5*h);
   }
+  if(u.cool)u.cool(h,inK);
   if(u.afterL)u.afterL.intensity=inK*2.4*h*(blue?0.55:1);
 }
 // grains are born around the craft, weighted close: at speed, close is what you feel
@@ -1828,6 +1941,9 @@ function hitPlayer(o){
   player.speed*=lerp(0.85,0.66,sz)*(chain?0.9:1);
   player.inv=0.7;player.hitFlash=0.18;shake=0.55;crash(o&&o.r?clamp((o.r-0.7)/2.7,0,1):0.4,o?(o.x-player.x):0);
   player.lastHit=raceT;player.rattle=0.26;
+  if(window.MOONSKY&&o)window.MOONSKY.strike((player.x+o.x)/2,(player.y+o.y)/2,player.s+3,player.x>=o.x?1:-1,sz,player.speed);
+  if(phase==='race'){const ax=o?Math.abs(o.x-player.x):0,ay=o?Math.abs(o.y-player.y):0,R=player.def.radius;
+    addScar(ax>R*0.9?'wing':(ay>R*0.7?'hull':'nose'),0.05+0.15*sz);}
 }
 
 function fmtTime(s){
@@ -1885,7 +2001,7 @@ function updateRace(dt){
       p.burnT+=dt; playerBoosting=true;
       thrustMul=1+Math.min(p.burnT/3.4,1)*0.52;
       p.charge=Math.min(100,p.charge+(17.5-Math.min(nearK,1.15)*10.5-flowK*7)*dt);
-      if(p.charge>=100){p.cut=2.5;p.burnT=0;p.charge=100;reactorCut();
+      if(p.charge>=100){p.cut=2.5;p.burnT=0;p.charge=100;reactorCut();if(phase==='race')addScar('drive',0.12);
         annEl.textContent='reactor cut';annEl.classList.add('show');annT=-1;}
     }else{p.burnT=0;p.charge=Math.max(0,p.charge-(13+nearK*15+flowK*8)*dt);}
     if(want&&p.cut<=0)thrustMul-=crossK*0.1;          // a burn across the crosswind is half spent fighting it
@@ -2191,6 +2307,12 @@ function updateDone(dt){
         if(bk){backSet=true;bk.href=RETURN_URL+'?crossed='+encodeURIComponent(TRACK_KEY);bk.style.display='inline-block';}
       }catch(e){}
     })();
+    try{if(machLive()){const es=endScars(),nNew=RUNSCARS.length;   // home: the crew takes it from here
+      if(es.length&&(nNew||!CARRIED.s.length)){saveMach(p.def.key,{v:1,landed:Date.now(),scars:es});
+        resSub.innerHTML+='<div class="uLine">'+p.def.name+' took '+nNew+' scar'+(nNew>1?'s':'')+' \u00b7 the crew has it now \u00b7 whole in 24 hours</div>';}
+      else if(es.length){const mn=machNow(p.def.key,Date.now()),lh=Math.max(1,Math.round(E2_DAY*(1-mn.mend)/3600000));
+        resSub.innerHTML+='<div class="uLine">no new scars \u00b7 the crew has it back \u00b7 whole in '+lh+' hour'+(lh>1?'s':'')+'</div>';}
+    }}catch(e){}
     results.classList.add('arrive');
     annEl.classList.remove('show');   // the place names have said their piece
     results.style.display='flex';
@@ -2475,7 +2597,7 @@ function buildGhost(){
   ghost=HANDED?{t:HANDED.time,m:HANDED.k,hz:GHOST_HZ,d:HANDED.d,theirs:true}:loadGhost();if(!ghost)return;
   try{
     const def=VEHICLES.filter(function(v){return v.key===ghost.m;})[0]||VEHICLES[0];
-    ghostMesh=def.build();
+    ghostMesh=def.build();ghostMesh.userData.plain=true;   // a ghost keeps its plain shape: it is a memory, not a machine
     const gm=new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:0.15,blending:THREE.AdditiveBlending,depthWrite:false});
     ghostMesh.traverse(function(o){if(o.material)o.material=gm;if(o.userData&&o.userData.flame)o.visible=false;});
     const spark=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),matGlow(0xdff1ff,0.55));ghostMesh.add(spark);   // far ahead, a point of light
@@ -2883,7 +3005,7 @@ window.__ML={
   relive:function(){startRelive();},
   setPlayerSpeed:function(v){if(player)player.speed=v;},
   choose:function(i){sel=i;showVehicle();},
-  confirm:confirmPick,
+  confirm:confirmPick,scar:function(p,w){addScar(p,w);},crewSkip:function(h){VEHICLES.forEach(function(v){const m=loadMach(v.key);if(m){m.landed-=h*3600000;saveMach(v.key,m);}});showVehicle();racers.forEach(function(r){showScars(r.mesh,r.def.key,carriedNow(r.def.key).s);});},carried:function(k){return carriedNow(k);},crew:function(k){return crewHTML(k);},
   setPlayerS:function(v){if(player)player.s=v;},
   setPlayerY:function(v){if(player)player.y=v;},
   asteroids:asteroids,
