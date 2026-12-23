@@ -289,7 +289,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="boostBtn">BOOST</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../machines/machines.js?v=2"></script>
+<script src="../machines/machines.js?v=3"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -1081,7 +1081,7 @@ const asteroids=[],astFree=[];
 function spawnAst(playerS,playerY,secName){
   let a=astFree.pop();
   if(!a){
-    const m=new THREE.Mesh(astGeos[(Math.random()*3)|0],astMat);
+    const m=new THREE.Mesh(astGeos[(Math.random()*astGeos.length)|0],astMat);m.rotation.set(Math.random()*6.28,Math.random()*6.28,Math.random()*6.28);
     scene.add(m); a={mesh:m};
   }
   const sc=(secName==='LUNAR APPROACH'?rand(0.6,1.6):rand(0.9,3.4));
@@ -1728,7 +1728,7 @@ showVehicle();
 let phase='grid';
 setTimeout(function(){racers.forEach(function(r){showScars(r.mesh,r.def.key,carriedNow(r.def.key).s);});},0);   // in the bay you see what it has been through
 setInterval(function(){if(phase!=='grid')return;showVehicle();racers.forEach(function(r){const c=carriedNow(r.def.key).s;if(c.length||(r.mesh.userData.scarList||[]).length)showScars(r.mesh,r.def.key,c);});},20000);
-try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return phase!=='grid'&&phase!=='done';});}catch(e){}
+try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return phase!=='grid'&&phase!=='done';});if(window.MOONMACHINES)window.MOONMACHINES.stones('rock',{geos:astGeos,mat:astMat,live:function(){return asteroids.concat(astFree);}});}catch(e){}
 let t=0,raceT=0,cdT=0,cdStep=-1,doneT=0,resShown=false;
 let driftT=0,driftK=0,driftOn=false,raceWentOn=false;   // THE DRIFT: the game within the game
 let hYaw=0,hPit=0,hYawV=0,hPitV=0,camYaw=0,camPit=0;   // heading: only the drift is given one
