@@ -1533,18 +1533,23 @@ function saveMach(k,o){try{if(!o||!o.scars||!o.scars.length)localStorage.removeI
 // the crew works through the scars worst first. together they take a day, whatever the damage.
 function crewPlan(m){
   const tot=m.scars.reduce(function(a,s){return a+s.w;},0)||1;let at=m.landed;
-  return m.scars.slice().sort(function(a,b){return b.w-a.w;}).map(function(s){const st=at;at+=(m.m0?E2_DAY*(1-m.m0):E2_DAY)*s.w/tot;return {p:s.p,w:s.w,o:s.o||s.w,st:st,en:at};});
+  return m.scars.slice().sort(function(a,b){return b.w-a.w;}).map(function(s){const st=at;at+=crewDay(m)*(1-(m.m0||0))*s.w/tot;return {p:s.p,w:s.w,o:s.o||s.w,st:st,en:at};});
 }
+function crewDay(m){return E2_DAY*((m&&m.d)||1);}   // a day to mend one. three to build another, when the well has kept it
+// what the crew still owes a machine that was let out half built. new scars never make that shorter.
+function owed(){const d=CARRIED.d||0,m0=(CARRIED.m0||0);return d&&d*(1-m0)>1?{m0:m0,d:d}:{};}
+function landedWith(sc){return Object.assign({v:1,landed:Date.now(),scars:sc},owed());}
+function span(ms){const h=Math.floor(ms/3600000),d=Math.floor(h/24);return d>=1?d+' day'+(d>1?'s':'')+(h%24?' '+(h%24)+' h':''):(h?h+' h ':'')+Math.floor((ms%3600000)/60000)+' m';}
 function machNow(k,now){   // what is left of each scar right now, and how far the crew has got
   const m=loadMach(k);if(!m)return {scars:[],mend:1,plan:[],m:null};
   const plan=crewPlan(m);
   const left=plan.map(function(q){const f=now>=q.en?0:(now<=q.st?1:(q.en-now)/(q.en-q.st));return {p:q.p,w:Math.round(q.w*f*100)/100,o:q.o};})
     .filter(function(s){return s.w>0;});
-  return {scars:left,mend:clamp((m.m0||0)+(now-m.landed)/E2_DAY,0,1),plan:plan,m:m};
+  return {scars:left,mend:clamp((m.m0||0)+(now-m.landed)/crewDay(m),0,1),plan:plan,m:m};
 }
 let CARRIED={s:[],rel:100};   // what it leaves the hangar with: [{p,w,o}], released at %
 let RUNSCARS=[];              // what this crossing does to it: [part, hundredths]
-function carriedNow(k){const n=machNow(k,Date.now());return {s:n.scars,rel:Math.round(n.mend*100)};}
+function carriedNow(k){const n=machNow(k,Date.now());return {s:n.scars,rel:Math.round(n.mend*100),m0:n.mend,d:(n.m&&n.m.d)||0};}
 function endScars(){          // what it comes home with: what it left with, and what this crossing did
   const m={};CARRIED.s.forEach(function(s){m[s.p]={p:s.p,w:s.w,o:s.o};});
   RUNSCARS.forEach(function(s){const w=s[1]/100,q=m[s[0]]||(m[s[0]]={p:s[0],w:0,o:0});q.w=Math.min(1,q.w+w);q.o=Math.min(1,Math.max(q.o,q.w));});
@@ -1574,7 +1579,7 @@ function scarMarks(mesh,key,list){   // you see it: scorches, and a crack still 
 }
 function addScar(part,w){
   RUNSCARS.push([part,Math.max(1,Math.round(w*100))]);
-  if(machLive()){try{saveMach(player.def.key,{v:1,landed:Date.now(),scars:endScars()});}catch(e){}}   // kept the moment it happens: leaving does not undo it
+  if(machLive()){try{saveMach(player.def.key,landedWith(endScars()));}catch(e){}}   // kept the moment it happens: leaving does not undo it
   if(player&&!WITNESSING)showScars(player.mesh,player.def.key,endScars().map(function(q){return {p:q.p,w:q.w,o:q.o,f:q.p===part};}));
 }
 function crewHTML(k){
@@ -1582,15 +1587,16 @@ function crewHTML(k){
   const now=Date.now(),n=machNow(k,now);if(!n.m)return '';
   if(!n.scars.length){saveMach(k,null);return '';}
   const P=PARTS[k]||PARTS.ship;
-  const hm=function(ms){const d=new Date(ms);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);};
+  const re=!!n.m.d;   // not a repair: another one
+  const hm=function(ms){const d=new Date(ms);return (re?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' ':'')+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);};
   let log=[];
-  n.plan.forEach(function(q){if(q.en<=now)log.push('<div class="cl">'+hm(q.en)+' '+P[q.p]+' '+MEND[q.p]+'</div>');});
+  n.plan.forEach(function(q){if(q.en<=now)log.push('<div class="cl">'+hm(q.en)+' '+P[q.p]+' '+(re?'fitted':MEND[q.p])+'</div>');});
   const cur=n.plan.filter(function(q){return q.st<=now&&q.en>now;})[0];
   if(cur)log.push('<div class="cl">now \u00b7 '+P[cur.p]+' \u00b7 the crew is on it</div>');
   log=log.slice(-3);
-  const left=Math.max(0,E2_DAY*(1-n.mend)),h=Math.floor(left/3600000),mi=Math.floor((left%3600000)/60000);
-  return '<b>crew on '+name+' \u00b7 '+Math.round(n.mend*100)+'% mended</b>'+log.join('')+
-    '<div class="cw">leave it '+(h?h+' h ':'')+mi+' m and '+name+' will be whole.</div>';
+  const left=Math.max(0,crewDay(n.m)*(1-n.mend));
+  return (re?'<b>the well kept '+name+' \u00b7 another, '+Math.round(n.mend*100)+'% built</b>':'<b>crew on '+name+' \u00b7 '+Math.round(n.mend*100)+'% mended</b>')+log.join('')+
+    '<div class="cw">leave it '+span(left)+' and '+name+' will be whole.</div>';
 }
 
 // ------------------------------------------------------------ grid ui
@@ -1785,8 +1791,8 @@ function confirmPick(){
     if(r.nerve!==undefined)r.nerve=rand(0,1);
   }
   RUNSCARS=[];CARRIED=REPLAY?{s:[],rel:100}:carriedNow(player.def.key);
-  if(machLive()&&CARRIED.s.length){saveMach(player.def.key,{v:1,landed:Date.now(),m0:CARRIED.rel/100,scars:CARRIED.s});   // out of the hangar: the crew's unfinished work waits for it
-    annEl.textContent='released at '+CARRIED.rel+'%, at the pilot\u2019s request';annEl.classList.add('show');annT=0;}
+  if(machLive()&&CARRIED.s.length){saveMach(player.def.key,Object.assign({v:1,landed:Date.now(),m0:CARRIED.m0,scars:CARRIED.s},CARRIED.d?{d:CARRIED.d}:{}));   // out of the hangar: the crew's unfinished work waits for it
+    annEl.textContent='released at '+CARRIED.rel+'%'+(CARRIED.d?' built':'')+', at the pilot\u2019s request';annEl.classList.add('show');annT=0;}
   if(!WITNESSING)showScars(player.mesh,player.def.key,CARRIED.s);
   phase='count';cdT=0;cdStep=-1;
   try{$('btnRestart').style.display='block';}catch(e){}
@@ -2366,10 +2372,10 @@ function updateDone(dt){
       }catch(e){}
     })();
     try{if(machLive()){const es=endScars(),nNew=RUNSCARS.length;   // home: the crew takes it from here
-      if(es.length&&(nNew||!CARRIED.s.length)){saveMach(p.def.key,{v:1,landed:Date.now(),scars:es});
-        resSub.innerHTML+='<div class="uLine">'+p.def.name+' took '+nNew+' scar'+(nNew>1?'s':'')+' \u00b7 the crew has it now \u00b7 whole in 24 hours</div>';}
-      else if(es.length){const mn=machNow(p.def.key,Date.now()),lh=Math.max(1,Math.round(E2_DAY*(1-mn.mend)/3600000));
-        resSub.innerHTML+='<div class="uLine">no new scars \u00b7 the crew has it back \u00b7 whole in '+lh+' hour'+(lh>1?'s':'')+'</div>';}
+      if(es.length&&(nNew||!CARRIED.s.length)){const bk=landedWith(es);saveMach(p.def.key,bk);
+        resSub.innerHTML+='<div class="uLine">'+p.def.name+' took '+nNew+' scar'+(nNew>1?'s':'')+' \u00b7 the crew has it now \u00b7 whole in '+(bk.d?span(crewDay(bk)*(1-bk.m0)):'24 hours')+'</div>';}
+      else if(es.length){const mn=machNow(p.def.key,Date.now()),lh=Math.max(1,Math.round(crewDay(mn.m)*(1-mn.mend)/3600000));
+        resSub.innerHTML+='<div class="uLine">no new scars \u00b7 the crew has it back \u00b7 whole in '+(lh>=24&&mn.m&&mn.m.d?span(lh*3600000):lh+' hour'+(lh>1?'s':''))+'</div>';}
     }}catch(e){}
     results.classList.add('arrive');
     annEl.classList.remove('show');   // the place names have said their piece
