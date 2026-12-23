@@ -31,14 +31,15 @@ function env(){
   const es=new THREE.Scene();
   es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
     vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    uniforms:{uSun:{value:new THREE.Vector3(W.sun[0],W.sun[1],W.sun[2])},uGr:{value:new THREE.Vector3().fromArray(W.ground||[0,0,0])},uSd:{value:new THREE.Vector3().fromArray(W.side?W.side.d:[1,0,0])},uSc:{value:new THREE.Vector3().fromArray(W.side?W.side.c:[0,0,0])},uSw:{value:W.side?W.side.w:0.9}},
-    fragmentShader:`uniform vec3 uSun;uniform vec3 uGr;uniform vec3 uSd;uniform vec3 uSc;uniform float uSw;varying vec3 d;void main(){vec3 v=normalize(d);
+    uniforms:{uSun:{value:new THREE.Vector3(W.sun[0],W.sun[1],W.sun[2])},uGr:{value:new THREE.Vector3().fromArray(W.ground||[0,0,0])},uSd:{value:new THREE.Vector3().fromArray(W.side?W.side.d:[1,0,0])},uSc:{value:new THREE.Vector3().fromArray(W.side?W.side.c:[0,0,0])},uSw:{value:W.side?W.side.w:0.9},uDm:{value:W.dome?1:0},uDz:{value:new THREE.Vector3().fromArray(W.dome?W.dome[0]:[0,0,0])},uDh:{value:new THREE.Vector3().fromArray(W.dome?W.dome[1]:[0,0,0])}},
+    fragmentShader:`uniform vec3 uSun;uniform vec3 uGr;uniform vec3 uSd;uniform vec3 uSc;uniform float uSw;uniform float uDm;uniform vec3 uDz;uniform vec3 uDh;varying vec3 d;void main(){vec3 v=normalize(d);
       float s=max(dot(v,normalize(uSun)),0.0);
       float b=max(dot(v,normalize(vec3(-0.80,0.12,-0.58))),0.0);
       float bn=(v.x*0.35+v.y*0.9+0.10)/0.16;float band=exp(-bn*bn);
       vec3 c=vec3(0.020,0.024,0.036)*max(0.0,0.6+0.6*v.y)+band*vec3(0.060,0.066,0.085);
       c+=vec3(1.0,0.94,0.85)*(pow(s,90.0)*9.0+pow(s,7.0)*0.22);
       c+=vec3(0.45,0.58,0.85)*pow(b,14.0)*0.55;
+      c=mix(c,mix(uDh,uDz,pow(max(0.0,v.y),0.6))*smoothstep(-0.10,0.06,v.y),uDm);
       c+=uGr*smoothstep(0.04,-0.22,v.y);
       c+=uSc*smoothstep(uSw-0.05,uSw+0.05,dot(v,normalize(uSd)));
       gl_FragColor=vec4(c,1.0);
