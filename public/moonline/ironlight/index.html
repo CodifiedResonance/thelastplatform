@@ -309,6 +309,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <script src="../machines/gentle.js?v=1"></script>
 <script src="../machines/machines.js?v=7"></script>
 <script src="../machines/sky.js?v=3"></script>
+<script src="../machines/atoms.js?v=1"></script>
 <script src="../machines/deck.js?v=3"></script>
 <script>/*GAME*/
 'use strict';
@@ -1374,7 +1375,7 @@ window.addEventListener('keydown',function(e){
   if(phase==='grid'){
     if(e.code==='ArrowLeft'||e.code==='KeyA')cycle(-1);
     if(e.code==='ArrowRight'||e.code==='KeyD')cycle(1);
-    if(e.code==='Enter'||e.code==='Space'){e.preventDefault();confirmPick();}
+    if(e.code==='Enter'||e.code==='Space'){e.preventDefault();letGo();}
   }
   if(e.code==='Space')e.preventDefault();
 });
@@ -1435,7 +1436,7 @@ function pollPad(){
   if(phase==='grid'){
     if(edge('left',padX<-0.6)){initAudio();cycle(-1);}
     if(edge('right',padX>0.6)){initAudio();cycle(1);}
-    if(edge('a',B(0))){initAudio();confirmPick();}
+    if(edge('a',B(0))){initAudio();letGo();}
   }else{edge('left',padX<-0.6);edge('right',padX>0.6);edge('a',B(0));}
 }
 let REPLAY=null,simTick=0,tickIn={x:0,y:0,b:false};
@@ -1573,7 +1574,7 @@ $('gNext').addEventListener('click',function(e){e.stopPropagation();initAudio();
 })();
 $('btnPrev').addEventListener('click',function(){initAudio();cycle(-1);});
 $('btnNext').addEventListener('click',function(){initAudio();cycle(1);});
-$('btnLaunch').addEventListener('click',function(){initAudio();confirmPick();});
+$('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
 // on a desktop, click the machine to take it. the cursor says so.
 (function(){
   if(coarse)return;
@@ -1592,7 +1593,7 @@ $('btnLaunch').addEventListener('click',function(){initAudio();confirmPick();});
   renderer.domElement.addEventListener('click',function(e){
     if(phase!=='grid')return;
     if(Math.abs(e.clientX-dx0)+Math.abs(e.clientY-dy0)>6)return;
-    if(overCraft(e)){initAudio();renderer.domElement.style.cursor='';confirmPick();}});
+    if(overCraft(e)){initAudio();renderer.domElement.style.cursor='';letGo();}});
 })();
 // a quiet way out. mid-race it asks once, so a stray thumb at warp can't end a run.
 (function(){
@@ -1625,7 +1626,7 @@ setTimeout(function(){try{
   sessionStorage.removeItem('moonline.again.'+TRACK_KEY);
   const i=VEHICLES.map(function(v){return v.key;}).indexOf(k);
   if(i<0||phase!=='grid'||WITNESSING)return;
-  sel=i;showVehicle();BAY.slide[sel]=0;confirmPick();
+  sel=i;showVehicle();BAY.slide[sel]=0;letGo();
 }catch(e){}},120);
 // restart, mid-crossing: R on a keyboard; on a phone, the quiet word at the top, tapped twice
 (function(){
@@ -1692,6 +1693,13 @@ let hYaw=0,hPit=0,hYawV=0,hPitV=0,camYaw=0,camPit=0;    // heading: only the dri
 let shake=0,curSecName='',annT=0,openShown=false,anchorK=0;
 const clock=new THREE.Clock();
 
+const OPENED=performance.now();let LETTING=false;
+function allHere(){   // the machine you chose, and the place
+  const m=racers[sel]&&racers[sel].mesh;if(!window.MOONMACHINES||!m||performance.now()-OPENED>9500)return true;
+  return !!m.userData.made&&!!window.MOONMACHINES.stonesReady&&(!window.MOONSKY||!!window.MOONSKY.ready)&&(!window.MOONDECK||!!window.MOONDECK.ready)&&(!window.MOONVENUS||!!window.MOONVENUS.ready);}
+function whenHere(){return new Promise(function(ok){const t0=performance.now();(function look(){if(allHere()||performance.now()-t0>5000)ok();else setTimeout(look,50);})();});}
+function letGo(){if(phase!=='grid'||LETTING)return;if(allHere()){confirmPick();return;}LETTING=true;$('btnLaunch').style.opacity='.45';
+  whenHere().then(function(){LETTING=false;$('btnLaunch').style.opacity='';confirmPick();});}
 function confirmPick(){
   if(phase!=='grid')return;
   player=racers[sel];player.isPlayer=true;
@@ -1819,8 +1827,17 @@ function vnoise(x,s){const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);
 function fbm(x,s){return vnoise(x,s)*0.66+vnoise(x*2.13,s+19.1)*0.34;}
 let boostMeter=100;
 
+// the machines do not arrive. they become certain (machines/atoms.js)
+let ATOMS=0;
+function atomsUp(){ATOMS=1;try{if(!window.MOONATOMS||!window.MOONMACHINES)return;
+  const M=racers.map(function(r){return r.mesh;});
+  window.MOONATOMS.begin({scene:scene,renderer:renderer,count:racers.length,sel:function(){return sel;},mesh:function(i){return M[i];},busy:function(){return phase!=='grid'&&phase!=='count';},hurry:function(){return phase==='count'?1.35:1;},motes:function(){return BAY.objs.map(function(o){return o&&o.pts.material;});}});
+  if(!window.MOONATOMS.ready)return;ATOMS=2;
+  const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c){f.call(scene,r,s,c);try{window.MOONATOMS.frame(c);}catch(e){}};}catch(e){}}
 function updateGrid(dt){
+  if(!ATOMS)atomsUp();
   for(let i=0;i<racers.length;i++){
+    if(ATOMS===2){BAY.slide[i]=0;racers[i].x=0;racers[i].y=dsin(t*1.1)*0.18;racers[i].mesh.visible=window.MOONATOMS.sees(i);continue;}
     // the chosen machine stands in the middle; the one you left slides out the way you sent it
     const tgt=(i===sel?0:(i===BAY.prev?-BAY.dir*15:(BAY.slide[i]>=0?15:-15)));
     BAY.slide[i]+=(tgt-BAY.slide[i])*Math.min(1,dt*4.5);
@@ -1836,7 +1853,7 @@ function updateGrid(dt){
   camera.lookAt(aspect<0.9?0:-3.4,(aspect<0.6?-1.6:(aspect<0.9?-3.6:-0.5)),0);
   camera.fov=(aspect<0.9?60:46);camera.updateProjectionMatrix();
   placeWorld(0);placeRacers(0,dt);
-  setEngine(({ship:0.13,pendulum:0.03,sail:0,trawler:0.09})[VEHICLES[sel].key]||0.06,false,false);   // each machine's own hum; the sail has none
+  setEngine((({ship:0.13,pendulum:0.03,sail:0,trawler:0.09})[VEHICLES[sel].key]||0.06)*(ATOMS===2?window.MOONATOMS.lit():1),false,false);   // each machine's own hum; the sail has none
 }
 
 function updateCount(dt){
@@ -2761,7 +2778,7 @@ function clipWrap(c,text,x,y,maxW,lh){
 function clipPanel(html){const p=$('clipPanel');p.innerHTML=html;p.style.display=html?'flex':'none';}
 function clipCancel(){try{sessionStorage.removeItem('moonline.clip');}catch(e){}
   window.location.replace(window.location.pathname+window.location.search);}
-function clipFilm(){
+async function clipFilm(){
   const job=CLIP.job;
   initAudio();try{actx.resume();}catch(e){}
   try{CLIP.dest=actx.createMediaStreamDestination();CLIP_NODES.forEach(function(n){try{n.connect(CLIP.dest);}catch(e){}});}catch(e){CLIP.dest=null;}
@@ -2786,6 +2803,7 @@ function clipFilm(){
   const hands=decodeHands(job.d);
   REPLAY={at:function(i){return hands[Math.min(i,hands.length-1)]||{x:0,y:0,b:false};}};
   sel=VEHICLES.map(function(v){return v.key;}).indexOf(job.k);if(sel<0)sel=0;
+  await whenHere();     // the film is of the machine you flew
   confirmPick();for(let g=0;g<8&&phase==='count';g++)updateCount(0.9);
   CLIP.segI=0;clipSeek(job.picks[0][0]);
 }
