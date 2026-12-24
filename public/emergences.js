@@ -65,7 +65,7 @@ window.EMERGENCES = [
     no: 2, shelf: "resonance-i", vision: "deep-space",
     name: "Moonline",
     inscription: "five crossings, and the voyage",
-    line: "One intensement: a re-feel of the forces at play in the universe. Impact, light, heat, current, gravity. The science is the antagonist.",
+    line: "Every world is a force of the universe, and you feel it before you understand it. The science is the antagonist.",
     terms: "The way in is the descent. Edition I is the proving ground; Edition II is the voyage, outward from home in order of real distance.",
     doors: [{ label: "Begin the descent", href: "/moonline/" }],
     straight: true,               /* pressing it goes straight through its door, no page in between */
