@@ -40,8 +40,8 @@ const STARS=`
 vec3 starry(vec3 d,float dim){vec3 c=vec3(0.0);
   for(int k=0;k<2;k++){float N=k==0?46.0:92.0;vec3 a=abs(d);vec2 u;float f;
     if(a.x>a.y&&a.x>a.z){u=d.yz/a.x;f=d.x>0.0?0.0:1.0;}else if(a.y>a.z){u=d.xz/a.y;f=d.y>0.0?2.0:3.0;}else{u=d.xy/a.z;f=d.z>0.0?4.0:5.0;}
-    vec2 g=u*N*0.5+f*131.0;vec2 i=floor(g);float r=h2(i+7.7);if(r>0.80){vec2 o=vec2(h2(i+1.3),h2(i+5.1))*0.7+0.15;float dd=length(g-i-o);float b=(r-0.80)*5.0;b=b*b*b;
-      float w=max(fwidth(g.x),fwidth(g.y));float s=max(0.045,w*0.9);float e=exp(-dd*dd/(s*s));
+    vec2 g=u*N*0.5+f*131.0;vec2 i=floor(g),fg=fwidth(g);float r=h2(i+7.7);if(r>0.80){vec2 o=vec2(h2(i+1.3),h2(i+5.1))*0.7+0.15;float dd=length(g-i-o);float b=(r-0.80)*5.0;b=b*b*b;
+      float w=max(fg.x,fg.y);float s=max(0.045,w*0.9);float e=exp(-dd*dd/(s*s));
       c+=mix(vec3(0.72,0.82,1.0),vec3(1.0,0.88,0.72),h2(i+3.9))*e*(0.10+b*1.1)*min(1.0,0.0040/(w*w+0.0008))*step(w,0.7);}}
   return c*dim;}
 `;
@@ -271,10 +271,10 @@ function ringfall(o){
       {float an=acos(clamp(ds,-1.0,1.0));sky+=vec3(1.0,0.96,0.88)*(6.0*exp(-an*an*62000.0)+0.55*exp(-an*52.0)+0.13*exp(-an*11.0)+0.030*exp(-an*3.2))*smoothstep(1.0,1.004,ms);}
       col+=sky*(1.0-cov);
       // the sheet
-      float hh=uCam.y-uPl;float tp=-hh/d.y;
-      if(tp>0.0&&uRg>0.01){float bh=(t>0.0&&tp>t)?1.0-cov:1.0;vec3 p=uCam+d*tp;vec2 rv=p.xz-uC.xz;float r=length(rv)/uR;vec2 ic=ice(r);float fr=fwidth(r);
+      float hh=uCam.y-uPl;float tp=-hh/d.y;vec2 pw=uCam.xz+d.xz*tp;float fr0=fwidth(length(pw-uC.xz)/uR);float fp0=max(length(dFdx(pw)),length(dFdy(pw)));      // asked out here: inside a branch some phones answer nonsense
+      if(tp>0.0&&uRg>0.01){float bh=(t>0.0&&tp>t)?1.0-cov:1.0;vec3 p=uCam+d*tp;vec2 rv=p.xz-uC.xz;float r=length(rv)/uR;vec2 ic=ice(r);float fr=fr0;
         vec2 a0=ice(r-fr*0.4),a1=ice(r+fr*0.4);ic=(ic+a0+a1)/3.0;                      // never sharper than you could see
-        vec2 w=vec2(p.x,uS0-p.z);float fp=max(length(dFdx(w)),length(dFdy(w)));
+        vec2 w=vec2(p.x,uS0-p.z);float fp=fp0;
         // close to, it is not smooth: clumps, drawn out by the pull into long slanted wakes, and in them the ice itself
         float c0=n2(vec2(w.x*0.012+w.y*0.004,w.y*0.0045-w.x*0.0012)),c1=n2(vec2(w.x*0.055+w.y*0.020,w.y*0.013-w.x*0.005)),c2=n2(vec2(w.x*0.23+w.y*0.07,w.y*0.075-w.x*0.02)),c3=n2(w*vec2(0.9,0.7));
         float k1=1.0-smoothstep(14.0,60.0,fp),k2=1.0-smoothstep(3.0,14.0,fp),k3=1.0-smoothstep(0.7,3.5,fp);
@@ -376,7 +376,7 @@ function crossing(o){
 
 const MAKE={well:well,behemoth:behemoth,ringfall:ringfall,crossing:crossing,ironlight:function(){}};
 // ---------------------------------------------------------------- struck: what flies off. the same in every world, made of whatever you hit
-const HITC={mariner:[[1.0,0.74,0.46],[0.36,0.25,0.17]],echo:[[1.0,0.56,0.22],[0.20,0.11,0.06]],crossing:[[1.0,0.58,0.22],[0.42,0.38,0.34]],ringfall:[[0.86,0.94,1.0],[0.55,0.62,0.72]],ironlight:[[1.0,0.46,0.12],[0.60,0.16,0.05]],behemoth:[[0.20,0.25,0.42],[0.40,0.48,0.95]],well:[[1.0,0.60,0.24],[0.50,0.18,0.05]]};
+const HITC={crescent:[[1.0,0.84,0.46],[0.40,0.36,0.24]],mariner:[[1.0,0.74,0.46],[0.36,0.25,0.17]],echo:[[1.0,0.56,0.22],[0.20,0.11,0.06]],crossing:[[1.0,0.58,0.22],[0.42,0.38,0.34]],ringfall:[[0.86,0.94,1.0],[0.55,0.62,0.72]],ironlight:[[1.0,0.46,0.12],[0.60,0.16,0.05]],behemoth:[[0.20,0.25,0.42],[0.40,0.48,0.95]],well:[[1.0,0.60,0.24],[0.50,0.18,0.05]]};
 const HITS=[];let HGEO=null;
 function strike(x,y,s,side,size,speed){
   if(!HGEO){const n=LO?46:90;HGEO=new THREE.InstancedBufferGeometry();HGEO.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));HGEO.setIndex([0,1,2,0,2,3]);const a=new Float32Array(n*4);for(let i=0;i<n*4;i++)a[i]=Math.random();HGEO.setAttribute('sd',new THREE.InstancedBufferAttribute(a,4));HGEO.instanceCount=n;}

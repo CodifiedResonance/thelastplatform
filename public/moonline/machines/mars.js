@@ -83,12 +83,12 @@ void main(){
   float r=length(p.xz-uCam.xz);p.y-=r*r/420000.0;
   vM=part>1.5?9.0:over(p);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}`;
 const ROCK=`
-uniform sampler2D tW1,tW2,tG1,tG2;uniform float uPale;
+uniform sampler2D tW1,tW2,tG1,tG2;uniform float uPale;vec2 gqx,gqy,gux,guy;      // slopes, asked once at the top and never inside a branch
 // one piece of wall: where on the tile, how high, the thing it belongs to
 void wall(vec2 q,float h,float s,float near,out vec3 alb,out float ao,out vec2 g){
-  vec3 a=texture2D(tW1,q).rgb,b=texture2D(tW2,q).rgb;g=(b.rg-0.5)*vec2(6.0,5.0);ao=mix(a.g,1.0,0.22);float bed=a.b*2.0-1.0,fell=b.b;
+  vec3 a=textureGrad(tW1,q,gqx,gqy).rgb,b=textureGrad(tW2,q,gqx,gqy).rgb;g=(b.rg-0.5)*vec2(6.0,5.0);ao=mix(a.g,1.0,0.22);float bed=a.b*2.0-1.0,fell=b.b;
   vec2 u=vec2(q.x*512.0,h);float big=n2(vec2(s,h*1.6)*0.021),mid=n2(vec2(s*0.11,h*0.35));
-  if(near>0.0){vec2 uv=u/13.0;vec3 e=texture2D(tG2,uv).rgb;float k=near*(0.55+0.45*(1.0-fell));g+=(e.rg-0.5)*2.6*k;ao*=mix(1.0,0.55+0.6*texture2D(tG1,uv).g,near*0.7);}
+  if(near>0.0){vec2 uv=u/13.0;vec3 e=textureGrad(tG2,uv,gux/13.0,guy/13.0).rgb;float k=near*(0.55+0.45*(1.0-fell));g+=(e.rg-0.5)*2.6*k;ao*=mix(1.0,0.55+0.6*textureGrad(tG1,uv,gux/13.0,guy/13.0).g,near*0.7);}
   float lay=0.5+0.5*sin(h*1.9+big*7.0+sin(h*0.61)*2.0);
   vec3 dark=mix(vec3(0.112,0.088,0.074),vec3(0.178,0.134,0.106),big),warm=mix(vec3(0.222,0.158,0.114),vec3(0.285,0.208,0.150),mid),pale=vec3(0.350,0.284,0.214);
   alb=mix(warm,dark,0.80*smoothstep(-0.15,0.85,bed*0.75+lay*0.30-0.1));                                          // hard beds are dark old lava. between them, softer stuff
@@ -100,12 +100,13 @@ void wall(vec2 q,float h,float s,float near,out vec3 alb,out float ao,out vec2 g
 const FS=NOISE+SKYF+LIT+TM+ROCK+`
 varying vec3 vP;varying vec4 vA;varying vec4 vQ;varying float vM;
 void main(){
+  gqx=dFdx(vQ.xy);gqy=dFdy(vQ.xy);gux=vec2(gqx.x*512.0,dFdx(vA.y));guy=vec2(gqy.x*512.0,dFdy(vA.y));
   float d=length(vP-uCam),near=1.0-smoothstep(24.0,90.0,d);vec3 alb,N;float ao,mg=vM;vec2 g;
   if(vA.x>0.5&&vA.x<1.5){float h=vA.y,sd=vA.z;wall(vQ.xy,h,vQ.z,near,alb,ao,g);float fs=vQ.w+g.x;                                 // g.x: along the tile; g.y: up it
     N=normalize(vec3(-sd,0.19+g.y,-(sd*vQ.w+sd*0.0+g.x*(sd>0.0?1.0:-1.0))));
     ao*=mix(0.68,1.0,smoothstep(0.0,40.0,h));}
-  else{vec2 q=vQ.xy/96.0;vec3 a=texture2D(tG1,q).rgb,b=texture2D(tG2,q).rgb,b2=texture2D(tG2,mat2(0.23,-0.09,0.09,0.23)*q+0.37).rgb;g=(b.rg-0.5)*4.0+(b2.rg-0.5)*2.0*smoothstep(40.0,200.0,d);
-    if(near>0.0)g+=(texture2D(tG2,q*6.7).rg-0.5)*1.5*near;
+  else{vec2 q=vQ.xy/96.0,qx=gqx/96.0,qy=gqy/96.0;mat2 m2=mat2(0.23,-0.09,0.09,0.23);vec3 a=textureGrad(tG1,q,qx,qy).rgb,b=textureGrad(tG2,q,qx,qy).rgb,b2=textureGrad(tG2,m2*q+0.37,m2*qx,m2*qy).rgb;g=(b.rg-0.5)*4.0+(b2.rg-0.5)*2.0*smoothstep(40.0,200.0,d);
+    if(near>0.0)g+=(textureGrad(tG2,q*6.7,qx*6.7,qy*6.7).rg-0.5)*1.5*near;
     float soil=b.b,wd=n2(vQ.xy*vec2(0.033,0.012)),w2=n2(vQ.xy*0.011+7.0);ao=a.g*(0.80+0.25*a.r);
     alb=mix(mix(vec3(0.105,0.083,0.069),vec3(0.215,0.162,0.122),a.b),mix(vec3(0.195,0.138,0.098),vec3(0.300,0.217,0.153),wd),soil*0.9);alb*=0.74+0.52*w2;
     N=normalize(vec3(-g.x*1.05-vQ.w*0.0,1.0,g.y*1.05));if(vA.x<0.5)ao*=0.72+0.10*smoothstep(8.0,34.0,abs(vA.y));}
@@ -123,24 +124,25 @@ void main(){vec3 o=modelMatrix[3].xyz;float R=length(modelMatrix[0].xyz),H=lengt
   vM=over(p+vec3(dr.x,0.0,dr.y)*0.6);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}`;
 const MFS=NOISE+SKYF+LIT+TM+ROCK+`
 varying vec3 vP;varying vec4 vA,vQ;varying vec3 vR;varying float vM;
-void main(){float d=length(vP-uCam),near=1.0-smoothstep(24.0,90.0,d);vec3 alb;float ao;vec2 g;wall(vQ.xy,vA.y,vQ.z,near,alb,ao,g);vec3 R=normalize(vec3(vR.x,0.0,vR.z)),T=vec3(R.z,0.0,-R.x)*vA.z;
+void main(){gqx=dFdx(vQ.xy);gqy=dFdy(vQ.xy);gux=vec2(gqx.x*512.0,dFdx(vA.y));guy=vec2(gqy.x*512.0,dFdy(vA.y));float d=length(vP-uCam),near=1.0-smoothstep(24.0,90.0,d);vec3 alb;float ao;vec2 g;wall(vQ.xy,vA.y,vQ.z,near,alb,ao,g);vec3 R=normalize(vec3(vR.x,0.0,vR.z)),T=vec3(R.z,0.0,-R.x)*vA.z;
   vec3 N=vR.y>4.0?normalize(vec3(g.x*0.2,1.0,g.y*0.1)):normalize(R+T*g.x*0.75+vec3(0.0,0.12+g.y*0.8,0.0));if(vR.y>4.0)alb=vec3(0.255,0.184,0.131);
   float lit=smoothstep(-1.1,0.9,vM);if(lit>0.01&&uSl>0.02)lit*=shade(vP+N*0.2);
   gl_FragColor=vec4(through(aces(mars(vP,N,alb,mix(ao,1.0,0.12),lit)),vP),1.0);}`;
 const SKY_FS=NOISE+SKYF+`uniform float uStar,uCir,uDisc;varying vec3 vD;
+float PX=0.001;      // how wide a pixel is, as an angle. asked once, at the top: asked inside a branch, some phones answer nonsense
 float stars(vec3 d,float n,float th){vec3 a=abs(d);vec2 q;float f;if(a.x>a.y&&a.x>a.z){q=d.yz/a.x;f=d.x>0.0?0.0:1.0;}else if(a.y>a.z){q=d.xz/a.y;f=d.y>0.0?2.0:3.0;}else{q=d.xy/a.z;f=d.z>0.0?4.0:5.0;}
-  q=(q*0.5+0.5)*n;vec2 i=floor(q)+f*71.0;float r=h2(i);if(r<th)return 0.0;vec2 o=vec2(h2(i+3.7),h2(i+9.1))*0.6+0.2;float w=max(0.05,fwidth(q.x)*0.9);float e=length(fract(q)-o);return exp(-e*e/(w*w)*1.4)*pow((r-th)/(1.0-th),3.0);}
-void main(){vec3 d=normalize(vD);float y=max(0.0,d.y);vec3 c=skyAt(d);
+  q=(q*0.5+0.5)*n;vec2 i=floor(q)+f*71.0;float r=h2(i);if(r<th)return 0.0;vec2 o=vec2(h2(i+3.7),h2(i+9.1))*0.6+0.2;float w=max(0.05,PX*n*0.60);float e=length(fract(q)-o);return exp(-e*e/(w*w)*1.4)*pow((r-th)/(1.0-th),3.0);}
+void main(){vec3 d=normalize(vD);float y=max(0.0,d.y);vec3 c=skyAt(d);PX=clamp(max(length(dFdx(d)),length(dFdy(d))),0.0002,0.02);
   if(uStar>0.01){float k=uStar*smoothstep(0.01,0.22,d.y);if(k>0.003){float bd=dot(d,normalize(vec3(0.55,0.42,0.60)));float band=exp(-17.6*bd*bd);float s=stars(d,70.0,0.92)*1.5+stars(d,170.0,0.92)*0.75*(1.0+band);c+=k*(vec3(0.95,0.97,1.0)*s+band*vec3(0.030,0.028,0.032)*(0.4+n2(d.xy*9.0+d.z*5.0)));}
     // two small moons
-    vec3 pd=normalize(vec3(-0.215,0.175,-0.90)),X=normalize(cross(vec3(0.0,1.0,0.0),pd)),Y=cross(pd,X);vec2 m=vec2(dot(d,X)*0.94,dot(d,Y)*1.28+dot(d,X)*0.25)/0.0105;float r=length(m)+0.16*(n2(m*1.3+4.0)-0.5);if(dot(d,pd)>0.9){float aa=fwidth(m.x)+0.02;float t=(0.55+0.45*n2(m*3.1))*(1.0-0.45*(1.0-smoothstep(0.10,0.42,length(m-vec2(-0.42,0.1)))));c=mix(c,vec3(0.40,0.35,0.30)*t*min(1.0,uStar*1.3)+c*0.3,(1.0-smoothstep(1.0-aa,1.0+aa,r))*uStar);}
+    vec3 pd=normalize(vec3(-0.215,0.175,-0.90)),X=normalize(cross(vec3(0.0,1.0,0.0),pd)),Y=cross(pd,X);vec2 m=vec2(dot(d,X)*0.94,dot(d,Y)*1.28+dot(d,X)*0.25)/0.0105;float r=length(m)+0.16*(n2(m*1.3+4.0)-0.5);if(dot(d,pd)>0.9){float aa=PX*1.3/0.0105+0.02;float t=(0.55+0.45*n2(m*3.1))*(1.0-0.45*(1.0-smoothstep(0.10,0.42,length(m-vec2(-0.42,0.1)))));c=mix(c,vec3(0.40,0.35,0.30)*t*min(1.0,uStar*1.3)+c*0.3,(1.0-smoothstep(1.0-aa,1.0+aa,r))*uStar);}
     float dm=1.0-dot(d,normalize(vec3(0.33,0.235,-0.85)));c+=uStar*vec3(0.95,0.90,0.82)*exp(-dm*1.6e6)*1.1;}
   // and one star that is not one: low in the dawn, blue, with a smaller one beside it. home
   if(uCir>0.4&&uSun.z<0.0){vec3 e=normalize(vec3(-0.17,0.285,-1.0));float a=1.0-dot(d,e),b=1.0-dot(d,normalize(e+vec3(0.0030,0.0012,0.0)));c+=vec3(0.72,0.86,1.0)*(exp(-a*1.7e6)*1.5+0.10*exp(-a*9.0e4))+vec3(0.8,0.8,0.78)*exp(-b*3.4e6)*0.5;}
   // ice, very high up, that still has the sun when you do not
   if(uCir>0.01&&d.y>0.03){vec2 p=d.xz/(0.14+y);p=vec2(p.x*0.50+p.y*0.42,p.y*0.62-p.x*0.35-uWs*0.00006);float n=n2(p*2.3+n2(p*1.1)*1.8)*0.6+n2(p*vec2(9.0,3.0)+3.0)*0.4;c+=uCir*(uGl*0.35+uHor*0.45)*smoothstep(0.50,1.0,n)*smoothstep(0.02,0.14,d.y)*0.30*(0.55+0.45*exp(-(1.0-dot(d,uSun))*2.0));}
   if(uStorm>0.01){vec2 p=d.xz/(0.16+y);float n=n2(p*1.4+vec2(uT*0.10,-uWs*0.0011)+n2(p*2.7)*0.8)*0.65+n2(p*4.1+uT*0.16)*0.35;c*=1.0+uStorm*(n-0.52)*0.85;}
-  float m=acos(clamp(dot(d,uSun),-1.0,1.0));float aa=fwidth(m)+1e-5;c+=uDisc*vec3(1.25,1.18,1.08)*(1.0-smoothstep(0.0062-aa,0.0062+aa,m));                                        // two thirds the size it is from home
+  float m=acos(clamp(dot(d,uSun),-1.0,1.0));float aa=PX*1.2+1e-5;c+=uDisc*vec3(1.25,1.18,1.08)*(1.0-smoothstep(0.0062-aa,0.0062+aa,m));                                        // two thirds the size it is from home
   c+=(h2(gl_FragCoord.xy+fract(uT)*61.0)-0.5)/255.0;gl_FragColor=vec4(c,1.0);}`;
 // dust devils. on Mars they stand for kilometres
 const DVS=`varying vec2 vU;varying vec3 vP;varying float vH;void main(){vec3 o=modelMatrix[3].xyz;float R=length(modelMatrix[0].xyz)*5.5,H=length(modelMatrix[1].xyz);vec3 q=cameraPosition-o;vec2 r=normalize(vec2(q.z,-q.x));vec3 p=vec3(o.x+r.x*position.x*R*2.3,o.y-H*0.5+position.y*H*1.12,o.z+r.y*position.x*R*2.3);vU=vec2(position.x*2.3,position.y);vP=p;vH=H/R;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}`;
