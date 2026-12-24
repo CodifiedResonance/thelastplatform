@@ -937,7 +937,7 @@ const ICE_N=760;
 const iceGeo=new THREE.BufferGeometry();
 (function(){
   const a=new Float32Array(ICE_N*3);
-  for(let i=0;i<ICE_N;i++){a[i*3]=rand(-240,240);a[i*3+1]=rand(-5,10);a[i*3+2]=rand(-1500,20);}
+  for(let i=0;i<ICE_N;i++){{const w=rand(0,6.2831853),d=250*Math.sqrt(rand(0.004,1));a[i*3]=d*Math.cos(w);a[i*3+1]=d*Math.sin(w);}a[i*3+2]=rand(-1500,20);}
   iceGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));
 })();
 const iceMat=new THREE.PointsMaterial({color:0x9fc2ff,size:1.3,sizeAttenuation:false,transparent:true,opacity:0.3,depthWrite:false});
@@ -2234,7 +2234,7 @@ function updateRace(dt){
   const ia=iceAttr.array;
   for(let i=0;i<ICE_N;i++){
     ia[i*3+2]+=p.speed*dt*0.96;
-    if(ia[i*3+2]>20){ia[i*3]=vrand(-240,240);ia[i*3+1]=vrand(-5,10);ia[i*3+2]=-1500;}
+    if(ia[i*3+2]>20){{const w=vrand(0,6.2831853),d=250*Math.sqrt(vrand(0.004,1));ia[i*3]=d*Math.cos(w);ia[i*3+1]=d*Math.sin(w);}ia[i*3+2]=-1500;}
   }
   iceAttr.needsUpdate=true;
   // world
@@ -2479,7 +2479,7 @@ function updateRelive(dt){
   denLvl+=(((sec.den!==undefined)?sec.den:0.5)-denLvl)*Math.min(1,dt);
   iceMat.opacity=0.12+denLvl*0.3;
   const ia2=iceAttr.array;
-  for(let i=0;i<ICE_N;i++){ia2[i*3+2]+=pspd*dt*0.96;if(ia2[i*3+2]>20){ia2[i*3]=vrand(-240,240);ia2[i*3+1]=vrand(-5,10);ia2[i*3+2]=-1500;}}
+  for(let i=0;i<ICE_N;i++){ia2[i*3+2]+=pspd*dt*0.96;if(ia2[i*3+2]>20){{const w=vrand(0,6.2831853),d=250*Math.sqrt(vrand(0.004,1));ia2[i*3]=d*Math.cos(w);ia2[i*3+1]=d*Math.sin(w);}ia2[i*3+2]=-1500;}}
   iceAttr.needsUpdate=true;
   const da=dustAttr.array;
   for(let i=0;i<DUST_N;i++){da[i*3+2]+=pspd*dil*dt*0.92;if(da[i*3+2]>14)dustSpawn(da,i);}
