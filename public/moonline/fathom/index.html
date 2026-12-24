@@ -49,6 +49,11 @@ canvas{display:block}
 #announce{position:fixed;top:16%;width:100%;text-align:center;letter-spacing:.55em;font-size:14px;
   color:rgba(232,234,238,0);transition:color 1.1s;pointer-events:none;text-transform:uppercase}
 #announce.show{color:rgba(232,234,238,.85)}
+#ours{position:fixed;top:23%;width:100%;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+#ours.show{opacity:1}
+#ours b{display:block;font-weight:500;font-size:9px;letter-spacing:.34em;color:rgba(232,234,238,.55);margin-bottom:8px}
+#ours span{font-size:13.5px;letter-spacing:.06em;color:rgba(238,242,246,.94);text-shadow:0 0 14px rgba(3,8,12,.75)}
+body.clipping #ours,body.cine #ours{display:none!important}
 #countdown{position:fixed;top:34%;width:100%;text-align:center;font-size:62px;font-weight:500;
   letter-spacing:.24em;pointer-events:none;color:#e8eaee}
 #veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff0d2}
@@ -250,6 +255,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 </div>
 
 <div id="announce"></div>
+<div id="ours" aria-live="polite"><b></b><span></span></div>
 <div id="countdown"></div>
 <div id="flash"></div>
 <div class="bayTint" id="bay-ship"></div><div class="bayTint" id="bay-pendulum"></div><div class="bayTint" id="bay-sail"></div><div class="bayTint" id="bay-trawler"></div>
@@ -1531,6 +1537,20 @@ const PARTS={ship:{nose:'nose cone',hull:'hull plate',wing:'wing edge',drive:'no
   trawler:{nose:'intake ring',hull:'spine',wing:'vane',drive:'engine'}};
 const MEND={nose:'refaced',hull:'patched',wing:'trued',drive:'realigned'};
 function machLive(){return !WITNESSING&&!COND_LOCKED&&!HANDED_MACH&&!REPLAY&&!!player;}   // a crossing flown here and now, by this pilot
+// "That's us. Our shadow." said once by each machine, while there is one to see, and never again. words only: the sim never reads it
+let oursT=-1;
+function oursTick(p,dt){
+  try{
+    const el=$('ours'),k='moonline.fathom.shadow.'+p.def.key;
+    if(oursT<0){
+      if(oursT===-2||raceT<5||p.s<1750||p.s>4600||annEl.classList.contains('show')||!(window.MOONDEEP&&window.MOONDEEP.ready))return;
+      let said=null;try{said=localStorage.getItem(k);}catch(e){}
+      if(said){oursT=-2;return;}
+      el.firstChild.textContent=p.def.name;el.lastChild.textContent='That’s us. Our shadow.';el.classList.add('show');oursT=0;return;}
+    oursT+=dt;
+    if(oursT>5||p.s>6600){el.classList.remove('show');oursT=-2;try{localStorage.setItem(k,'1');}catch(e){}}
+  }catch(e){}
+}
 function machKey(k){return 'moonline.e2.machine.'+k;}
 function loadMach(k){try{const v=localStorage.getItem(machKey(k));const m=v?JSON.parse(v):null;return (m&&m.scars&&m.scars.length&&m.landed)?m:null;}catch(e){return null;}}
 function saveMach(k,o){try{if(!o||!o.scars||!o.scars.length)localStorage.removeItem(machKey(k));else localStorage.setItem(machKey(k),JSON.stringify(o));}catch(e){}}
@@ -1830,6 +1850,7 @@ function confirmPick(){
   }
   racers.forEach(function(r){r.vx=0;r.vy=0;r.xOff=0;});
   splits={};splitMark=0;splitIdx=-1;openShown=false;anchorK=0;
+  oursT=-1;try{$('ours').classList.remove('show');}catch(e){}
   driftT=0;driftK=0;driftOn=false;raceWentOn=false;hYaw=0;hPit=0;hYawV=0;hPitV=0;camYaw=0;camPit=0;
   phase='count';cdT=0;cdStep=-1;
   try{$('btnRestart').style.display='block';}catch(e){}
@@ -2287,6 +2308,7 @@ function updateRace(dt){
   if(dispName!==curSecName){curSecName=dispName;COMMS.ev('section',dispName);annEl.textContent=dispName;annEl.classList.add('show');annT=0;}
   annT+=dt;
   if(annT>2.6)annEl.classList.remove('show');
+  if(!WITNESSING&&!REPLAY)oursTick(p,dt);
   hudEl.classList.toggle('quiet',(sec.name==='DIAMOND RAIN'));
   // hud
   let rank=1;
