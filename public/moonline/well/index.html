@@ -492,7 +492,8 @@ try{
 }catch(e){}
 let backSet=false;
 const TRACK_KEY='well';
-const WORLD_REV='r1';   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
+const WORLD_REV='r2',OLD_REV='r1';let RULES=2;   // 1: the open as it was, for lines flown before it was put right. 2: now
+// WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 let splits={},splitMark=0,splitIdx=-1;   // the crossing, sector by sector
 function loadSplits(){try{const v=window.localStorage.getItem('moonline.splits.'+TRACK_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
@@ -1707,6 +1708,26 @@ try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return 
 try{if(window.MOONSKY){window.MOONSKY.begin('well',{scene:scene,renderer:renderer,hole:holeGrp,shadow:shadow,photonRing:photonRing,diskGrp:diskGrp,arc:arc,arc2:arc2,starsOld:[stars1,stars2,galaxy,sunGlow],motes:[iceMat,dust.material],seam:horizonSeam,deep:deepLine,threads:{list:ribbons,rgb:[1.0,0.55,0.25]},light:function(){return lightLevel;},busy:function(){return phase!=='grid'&&phase!=='done';}});
   const f0=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cam){f0.call(scene,r,sc,cam);window.MOONSKY.frame(SKYS,cam);};}}catch(e){}
 let t=0,raceT=0,cdT=0,cdStep=-1,doneT=0,resShown=false;
+let handsT=0,falling=false,homeX=0,homeY=0,homeOx=0,homeOy=0;
+// THE WAY HOME. nothing out there says where the track is, and nothing should. but you are falling towards the place
+// you set out for, and that never stops. so: your hands are always the stronger. near the track nothing happens at all.
+// far out, take them off, and after a moment you begin to fall back; slowly, slower than a pilot who flies it.
+// it leaves off at the edge of the track. the shape is a fall; how hard it pulls is tuned, and far too strong.
+const HOME_AT=45,HOME_END=16,HOME_WAIT=1.5,HOME_WAIT_DRIFT=4;
+function comeHome(p,dt,r,ox,oy,hands){
+  if(RULES<2)return;
+  const nx=(ox-homeOx)/dt,ny=(p.y-homeOy)/dt;homeOx=ox;homeOy=p.y;   // how you are really moving against the track, wind and all
+  handsT=hands?0:handsT+dt;
+  if(falling){if(hands||r<HOME_END)falling=false;}
+  else if(r>HOME_AT&&handsT>HOME_WAIT+(HOME_WAIT_DRIFT-HOME_WAIT)*driftK)falling=true;
+  if(falling){
+    const d=Math.max(1,Math.sqrt(ox*ox+oy*oy)),v=clamp(r*0.22,9,170),k=Math.min(1,dt*0.9);
+    homeX+=(-ox/d*v-nx)*k;homeY+=(-oy/d*v-ny)*k;
+  }else{const k=Math.min(1,dt*1.6);homeX-=homeX*k;homeY-=homeY*k;if(Math.abs(homeX)+Math.abs(homeY)<0.01){homeX=0;homeY=0;}}
+}
+// where the machine sits in the frame. near the track it slides across the picture as it always has; further out it stays on
+// the side it is on. it used to slide back to the middle there, so half the way home it went the wrong way on the glass.
+function inFrame(u,a,b){const q=Math.abs(u);return (u<0?-1:1)*(q<=a?q:a+(b-a)*(1-Math.exp(-(q-a)/(b-a))));}
 let shake=0,curSecName='',annT=0,openShown=false,anchorK=0;
 const clock=new THREE.Clock();
 
@@ -1746,7 +1767,7 @@ function confirmPick(){
     if(r.nerve!==undefined)r.nerve=rand(0,1);
   }
   racers.forEach(function(r){r.vx=0;r.vy=0;r.xOff=0;});
-  splits={};splitMark=0;splitIdx=-1;openShown=false;anchorK=0;
+  splits={};splitMark=0;splitIdx=-1;openShown=false;anchorK=0;handsT=0;falling=false;homeX=0;homeY=0;homeOx=0;homeOy=0;
   RUNSCARS=[];CARRIED=REPLAY?{s:[],rel:100}:carriedNow(player.def.key);
   if(machLive()&&CARRIED.s.length){saveMach(player.def.key,Object.assign({v:1,landed:Date.now(),m0:CARRIED.m0,scars:CARRIED.s},CARRIED.d?{d:CARRIED.d}:{}));   // out of the hangar: the crew's unfinished work waits for it
     annEl.textContent='released at '+CARRIED.rel+'%'+(CARRIED.d?' built':'')+', at the pilot\u2019s request';annEl.classList.add('show');annT=0;}
@@ -2129,7 +2150,8 @@ function updateRace(dt){
   p.vx+=dir.x*auth*dt;
   p.vx-=p.vx*Math.min(1,dt*0.72);
   p.vx=clamp(p.vx,-VMAX,VMAX);
-  p.x=clamp(p.x+p.vx*dt,-70,70);
+  comeHome(p,dt,rOff,p.x,0,Math.abs(tickIn.x)>0.12);   // sideways only: down is the well's
+  p.x=p.x+p.vx*dt+homeX*dt;if(RULES<2)p.x=clamp(p.x,-70,70);   // no wall: only the way home
   p.speed*=(1-Math.abs(p.vx)/Math.max(1,VMAX)*0.055*dt);
   p.mesh.rotation.z=-(p.vx/Math.max(1,VMAX))*0.42;
   p.mesh.rotation.x=-dir.y*0.14;
@@ -2155,7 +2177,7 @@ function updateRace(dt){
   // frame dragging: the hole drags space itself sideways. ride the spin, or fight it.
   const drag=(secNow.drag||0)*spin;
   windX=drag*(0.6+0.4*dsin(t*0.6))+(secNow.cx||0)*0;
-  p.x=clamp(p.x+windX*dt,-70,70);
+  p.x=p.x+windX*dt;if(RULES<2)p.x=clamp(p.x,-70,70);
   if(Math.abs(drag)>4&&Math.random()<dt*6)spawnStreak(p.s,windX<0?1:-1);
   p.s+=(secNow.flow||0)*dt*lineK;
   // GRAVITY: it is always pulling you toward the deep line (down = +y here).
@@ -2234,11 +2256,11 @@ function updateRace(dt){
   const camTarget=clamp(camAccS*0.006,-1.2,2.4)+(playerBoosting?1.4:0);
   camBackV+=((camTarget-camBack)*16-camBackV*7)*dt;
   camBack+=camBackV*dt;
-  anchorK+=(clamp((rOff-24)/44,0,1)-anchorK)*Math.min(1,dt*2.2);   // out in the open the eye holds you
+  const side=inFrame(p.x*0.45,8.1,8.9);
   const portraitK=clamp((1.05-camera.aspect)/0.45,0,1);   // a narrow screen has no room to let you slide
   const anchorMix=Math.max(anchorK,portraitK);
-  camera.position.set(p.x*(0.55+0.45*anchorMix)+sx,4.6+p.y*0.5+sy,16+camBack);
-  camera.lookAt(p.x*0.8,p.y*0.8+1,-70);
+  camera.position.set(p.x-side*(1-anchorMix)+sx,4.6+p.y*0.5+sy,16+camBack);
+  camera.lookAt(p.x-side*0.44444,p.y*0.8+1,-70);
   camera.fov=63+(p.speed/330)*13+(playerBoosting?4:0);
   camera.updateProjectionMatrix();
   // sound
@@ -2831,13 +2853,13 @@ let HANDED=null,WITNESSING=false;
     if(!L||L.v!==LINE_VER||!L.d){fail('a line was handed to you, but it could not be read.');return;}
     if(L.w!==TRACK_KEY){fail('that line was crossed in another world.');return;}
     if(L.s!==SEED_HEX){window.location.replace(window.location.pathname+'?seed='+L.s+window.location.hash);return;}
-    if(L.r!==WORLD_REV){fail('a line was handed to you \u2014 but it was crossed in an older version of this world, and cannot be re-run here.');return;}
+    if(L.r!==WORLD_REV&&L.r!==OLD_REV){fail('a line was handed to you \u2014 but it was crossed in an older version of this world, and cannot be re-run here.');return;}
     const hands=decodeHands(L.d);
     const kIdx=VEHICLES.map(function(v){return v.key;}).indexOf(L.k);
     if(kIdx<0||phase!=='grid'){fail('a line was handed to you, but it could not be re-run.');return;}
     note('witnessing the line \u2014 re-running it here from nothing');
     REPLAY={at:function(i){return hands[Math.min(i,hands.length-1)]||{x:0,y:0,b:false};}};
-    WITNESSING=true;
+    WITNESSING=true;RULES=(L.r===OLD_REV)?1:2;   /* flown under the old rules, re-run under them */ 
     sel=kIdx;confirmPick();
     for(let g=0;g<8&&phase==='count';g++)updateCount(0.9);
     const N=hands.length+240;
@@ -2880,7 +2902,7 @@ function clipPanel(html){const p=$('clipPanel');p.innerHTML=html;p.style.display
 function clipCancel(){try{sessionStorage.removeItem('moonline.clip');}catch(e){}
   window.location.replace(window.location.pathname+window.location.search);}
 async function clipFilm(){
-  const job=CLIP.job;
+  const job=CLIP.job;RULES=(job.r===OLD_REV)?1:2;
   initAudio();try{actx.resume();}catch(e){}
   try{CLIP.dest=actx.createMediaStreamDestination();CLIP_NODES.forEach(function(n){try{n.connect(CLIP.dest);}catch(e){}});}catch(e){CLIP.dest=null;}
   clipPanel('');
