@@ -104,6 +104,8 @@ canvas{display:block}
 #resList{font-size:12px;line-height:2.1;letter-spacing:.1em;color:rgba(232,234,238,.85);margin-bottom:30px;text-align:left}
 #btnAgain{padding:12px 44px;background:none;border:1px solid rgba(232,234,238,.4);color:#e8eaee;
   font-family:inherit;font-size:13px;letter-spacing:.34em;cursor:pointer}
+#btnAgain.beside{white-space:nowrap;padding:12px 30px;letter-spacing:.26em}
+@media (max-width:520px){#btnAgain.beside{padding:12px 20px;letter-spacing:.18em}}
 #btnAgain:active{background:rgba(232,234,238,.14)}
 #btnClip{display:none;margin:0 auto 10px;background:none;border:none;cursor:pointer;padding:8px 12px;font-family:inherit;font-size:11px;letter-spacing:.34em;color:rgba(214,228,242,.3);text-shadow:0 0 5px rgba(196,222,248,.7),0 0 14px rgba(196,222,248,.38),0 0 30px rgba(196,222,248,.18);filter:blur(.6px);transition:color .9s ease,filter .9s ease,text-shadow .9s ease,letter-spacing .9s ease}
 #btnClip:hover,#btnClip:focus-visible{color:rgba(240,246,252,.92);filter:none;letter-spacing:.3em;text-shadow:0 0 10px rgba(196,222,248,.3);outline:none}
@@ -1754,6 +1756,9 @@ $('btnLaunch').addEventListener('click',function(){initAudio();confirmPick();});
   b.addEventListener('click',function(e){e.stopPropagation();ask();});
   window.addEventListener('keydown',function(e){if(e.code==='Escape')ask();});
 })();
+// the button says what is true: who will be beside you when you go back
+function againSay(){try{const b=$('btnAgain'),t=(HANDED)?'FLY BESIDE THEM':loadGhost()?'FLY BESIDE WHO YOU WERE':'AGAIN';
+  b.textContent=t;b.classList.toggle('beside',t!=='AGAIN');}catch(e){}}
 // AGAIN means again: straight back to the countdown, same machine, same universe, your line beside you.
 function againNow(){
   try{sessionStorage.setItem('moonline.again.'+TRACK_KEY,(player&&player.def.key)||VEHICLES[sel].key);}catch(e){}
@@ -2460,7 +2465,7 @@ function updateDone(dt){
     })();
     results.classList.add('arrive');
     annEl.classList.remove('show');   // the place names have said their piece
-    results.style.display='flex';
+    againSay();results.style.display='flex';
     boostBtn.style.display='none';
   }
   // the field is not ranked here. the others are still crossing, somewhere behind you.
@@ -2561,7 +2566,7 @@ function updateRelive(dt){
   setEngine(0.06,false,true);   // outside the machine, space is nearly silent
   if(relT>=recBuf[recBuf.length-1][0]){
     phase='done';relLbl.style.display='none';
-    results.style.display='flex';renderResultsList();
+    againSay();results.style.display='flex';renderResultsList();
   }
 }
 
