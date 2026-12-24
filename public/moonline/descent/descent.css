@@ -75,6 +75,7 @@
   letter-spacing:.02em;
   color:#C7D2E8;
 }
+.ml-standfirst + .ml-standfirst.ml-long{margin-top:1.3em;}
 
 /* ---- the cycle: a fact, stated quietly, not a countdown clock shouting ---- */
 .ml-cycle{
