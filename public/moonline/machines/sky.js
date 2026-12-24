@@ -4,9 +4,9 @@
    If anything here fails, the plain one stays. */
 (function(){
 'use strict';
-if(!window.THREE)return;
+if(!window.THREE||window.MOONPLAIN)return;
 const V='1',BASE=(document.currentScript&&document.currentScript.src||'').replace(/[^\/]*$/,'');
-const LO=(function(){try{return window.matchMedia('(pointer: coarse)').matches||(navigator.deviceMemory&&navigator.deviceMemory<4);}catch(e){return false;}})();
+const LO=(function(){try{return !!window.MOONLITE||window.matchMedia('(pointer: coarse)').matches||(navigator.deviceMemory&&navigator.deviceMemory<4);}catch(e){return false;}})();
 const V3=THREE.Vector3,V2=THREE.Vector2;
 const T={value:0};
 let O=null,WORLD='',READY=false;
@@ -71,7 +71,7 @@ function later(f){LATER.push(f);flush();}
 // if a machine cannot keep up, the picture gives a little sharpness before the flying gives anything. it remembers, for a week.
 const GOV={t:0,n:0,sum:0,last:0,off:false,r:0};
 function ratio(r,keep){GOV.r=r;window.dprNow=r;O.renderer.setPixelRatio(r);if(keep)try{localStorage.setItem('moonline.sharp',JSON.stringify({r:r,at:Date.now()}));}catch(e){}}
-function govern(){const n=performance.now(),d=n-GOV.t;GOV.t=n;if(GOV.off||d<=0||d>250)return;GOV.sum+=d;if(++GOV.n<70)return;const a=GOV.sum/GOV.n;GOV.n=0;GOV.sum=0;
+function govern(){const n=performance.now(),d=n-GOV.t;GOV.t=n;if(GOV.off||d<=0||d>2500)return;GOV.sum+=Math.min(d,400);++GOV.n;if(GOV.n<70&&!(GOV.n>=14&&GOV.sum/GOV.n>70))return;const a=GOV.sum/GOV.n;GOV.n=0;GOV.sum=0;
   if(GOV.last&&a>GOV.last*0.93){GOV.off=true;ratio(GOV.was,true);return;}            // it was not the picture holding it back
   if(a<=20.5){GOV.last=0;return;}
   const L=[2,1.6,1.3,1.05,0.85];const nx=L.find(function(q){return q<GOV.r-0.01;});if(!nx){GOV.off=true;return;}GOV.last=a;GOV.was=GOV.r;ratio(nx,true);GOV.n=-25;}

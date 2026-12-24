@@ -6,7 +6,7 @@
 if(!window.THREE||!THREE.PMREMGenerator||!window.fetch)return;
 const V='3',BASE=(document.currentScript&&document.currentScript.src||'').replace(/[^\/]*$/,'');
 // a phone gets the smaller skins: same shapes, a quarter of the memory
-const LO=(function(){try{return window.matchMedia('(pointer: coarse)').matches||(navigator.deviceMemory&&navigator.deviceMemory<4);}catch(e){return false;}})();
+const LO=(function(){try{return !!window.MOONLITE||window.matchMedia('(pointer: coarse)').matches||(navigator.deviceMemory&&navigator.deviceMemory<4);}catch(e){return false;}})();
 const dsin=Math.sin;
 function matGlow(c,op){return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op===undefined?0.85:op,blending:THREE.AdditiveBlending,depthWrite:false});}
 // the world it is in. each one may say: what light comes up from below, where its sun is, how lit this moment is,

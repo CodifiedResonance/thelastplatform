@@ -304,9 +304,10 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <link rel="preload" as="image" crossorigin href="../machines/ship-normal-1k.webp?v=3" media="(pointer: coarse)">
 <link rel="preload" as="image" crossorigin href="../machines/ship-glow-1k.webp?v=3" media="(pointer: coarse)">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../machines/machines.js?v=5"></script>
-<script src="../machines/sky.js?v=1"></script>
-<script src="../machines/deck.js?v=2"></script>
+<script src="../machines/gentle.js?v=1"></script>
+<script src="../machines/machines.js?v=7"></script>
+<script src="../machines/sky.js?v=3"></script>
+<script src="../machines/deck.js?v=3"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -718,9 +719,9 @@ scene.fog=new THREE.FogExp2(0x04050a,0.0018);
 const camera=new THREE.PerspectiveCamera(66,window.innerWidth/window.innerHeight,0.1,28000);
 camera.position.set(0,5.2,24);
 let renderer=null;
-try{renderer=new THREE.WebGLRenderer({antialias:true});}
-catch(e){noWorld('this world needs 3D graphics in the browser (WebGL), and this browser or device has it switched off.');return;}
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+try{renderer=new THREE.WebGLRenderer({antialias:!window.MOONLITE});}
+catch(e){noWorld('this world is drawn in 3D, and the browser is not using this computer\u2019s graphics. close every browser window, open it again, and come back. if it still says this, turn on graphics acceleration in the browser\u2019s settings.');return;}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.MOONLITE?1:2));
 renderer.setSize(window.innerWidth,window.innerHeight);
 document.body.appendChild(renderer.domElement);
 // ---------------- the lens ----------------
@@ -738,7 +739,7 @@ try{
     const MS=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget;
     postRT=MS?new THREE.WebGLMultisampleRenderTarget(sz.x,sz.y,{format:THREE.RGBAFormat})
              :new THREE.WebGLRenderTarget(sz.x,sz.y,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
-    if(MS)postRT.samples=4;
+    if(MS)postRT.samples=window.MOONLITE?2:4;
     postMat=new THREE.ShaderMaterial({
       uniforms:{tDiffuse:{value:postRT.texture},k:{value:0.1},blur:{value:0},seed:{value:0},cy:{value:0},warp:{value:0}},
       vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
@@ -2834,7 +2835,7 @@ async function clipDone(){
   const url=URL.createObjectURL(blob);
   let link='';try{link=await lineLink(player.fTime,CLIP.job.k);}catch(e){}
   renderer.domElement.style.width='';renderer.domElement.style.height='';document.body.classList.remove('clipping');
-  try{renderer.setPixelRatio(typeof dprNow!=='undefined'?dprNow:Math.min(window.devicePixelRatio||1,2));}catch(e){}renderer.setSize(window.innerWidth,window.innerHeight);
+  try{renderer.setPixelRatio(typeof dprNow!=='undefined'?dprNow:Math.min(window.devicePixelRatio||1,window.MOONLITE?1:2));}catch(e){}renderer.setSize(window.innerWidth,window.innerHeight);
   camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
   const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
   clipPanel('<div>'+WORLD_NAME.toLowerCase()+' \u00b7 a line, re-run</div><video src="'+url+'" controls playsinline autoplay muted loop></video>'+

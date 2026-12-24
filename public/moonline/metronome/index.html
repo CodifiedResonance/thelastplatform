@@ -732,7 +732,7 @@ const camera=new THREE.PerspectiveCamera(66,window.innerWidth/window.innerHeight
 camera.position.set(0,5.2,24);
 let renderer=null;
 try{renderer=new THREE.WebGLRenderer({antialias:true});}
-catch(e){noWorld('this world needs 3D graphics in the browser (WebGL), and this browser or device has it switched off.');return;}
+catch(e){noWorld('this world is drawn in 3D, and the browser is not using this computer\u2019s graphics. close every browser window, open it again, and come back. if it still says this, turn on graphics acceleration in the browser\u2019s settings.');return;}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(window.innerWidth,window.innerHeight);
 document.body.appendChild(renderer.domElement);
