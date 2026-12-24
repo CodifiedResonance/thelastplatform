@@ -453,7 +453,7 @@ function settle(){
     WAIT.splice(i,1);
     if(w.g.userData.plain){show(w);continue;}
     const waited=w.g.userData.waiting;w.g.userData.waiting=false;
-    try{const u={},n=MAKE[w.key](K,u);u.anim(0.016,{n:0,speed:0,boost:false,den:0.5});
+    try{const u={host:w.g},n=MAKE[w.key](K,u);u.anim(0.016,{n:0,speed:0,boost:false,den:0.5});
       w.old.forEach(function(o){w.g.remove(o);});w.g.add(n);w.g.userData.anim=function(dt,st){u.anim(dt,st);u.wound(n,dt);};w.g.userData.scars=u.scars;if(w.g.userData.scarList)u.scars(w.g.userData.scarList);(w.g.userData.scarM||[]).forEach(function(o){w.g.remove(o);});w.g.userData.scarM=[];w.g.userData.cool=u.cool||null;w.g.userData.after=[];w.g.userData.made=true;if(waited&&w.g.userData.arrive)w.g.userData.arrive();
     }catch(e){show(w);w.old.forEach(function(o){o.traverse(function(c){c.layers.set(0);});});try{console.warn('machine',w.key,e);}catch(_){}}
   }
@@ -562,7 +562,7 @@ window.MOONMACHINES={
   clouds:clouds,cloud:function(m){if(CLOUD)m.material=CLOUD;},column:column,swell:swell,frame:function(){for(let i=0;i<LIVE.length;i++)LIVE[i]();},
   stones:stones,env:env,
   begin:function(r,isBusy,world){renderer=r;busy=isBusy||busy;if(world)for(const k in world)W[k]=world[k];setInterval(settle,250);
-    let p=Promise.resolve();const first=W.first&&W.first(),L=['ship','pendulum','sail','trawler'].sort(function(a,b){return (b===first)-(a===first);});
+    let p=Promise.resolve();const first=W.first&&W.first(),L=(W.fleet||['ship','pendulum','sail','trawler']).slice().sort(function(a,b){return (b===first)-(a===first);});
     L.forEach(function(k){p=p.then(function(){return load(k);}).catch(function(){WAIT.forEach(function(w){if(w.key===k)show(w);});});});
     setTimeout(function(){GAVE=true;WAIT.forEach(show);},9000);},
   // you never watch one machine turn into another. the plain one stays out of sight while the made one is on its way,
@@ -570,6 +570,7 @@ window.MOONMACHINES={
   fit:function(key,g){const w={key:key,g:g,old:g.children.slice()};if(!GAVE){veil(w,31);g.userData.waiting=true;}WAIT.push(w);return g;},
   scars:function(g,list){g.userData.scarList=list;if(g.userData.waiting)return true;if(g.userData.scars){g.userData.scars(list);return true;}return false;},   // false: still the plain one
   want:function(key){if(renderer)load(key);},
-  kit:KIT
+  kit:KIT,
+  shop:{MAKE:MAKE,WHERE:WHERE,skin:skin,assemble:assemble,hurtOn:hurtOn,plume:makePlume,ember:ember,halo:halo,glow:matGlow,falter:falter,world:function(){return W;},LO:LO}     // other yards build here too (cold.js)
 };
 })();
