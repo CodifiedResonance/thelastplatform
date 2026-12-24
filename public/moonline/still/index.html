@@ -2400,8 +2400,8 @@ function updateRace(dt){
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=raceT-splitMark;
     splitIdx=si;splitMark=raceT;
   }
-  if(openShown){if(rOff<20)openShown=false;}else{if(rOff>30)openShown=true;}
-  const dispName=(driftOn?'THE DRIFT':(openShown?'THE OPEN':sec.name));
+  if(openShown){if(rOff<30)openShown=false;}else{if(rOff>45)openShown=true;}   // the warning: you are drifting. let go from here and you come home
+  const dispName=(driftOn?'THE OPEN':(openShown?'THE DRIFT':sec.name));   // the open is where the track lets go of you
   if(dispName!==curSecName){curSecName=dispName;COMMS.ev('section',dispName);annEl.textContent=dispName;annEl.classList.add('show');annT=0;}
   annT+=dt;
   if(annT>2.6)annEl.classList.remove('show');
@@ -2643,7 +2643,7 @@ function updateRelive(dt){
   camera.fov=(relShot===4?50:58);camera.updateProjectionMatrix();
   // section announce, as it was — and the open, if the line went there
   const rOffR=Math.sqrt(px*px+(py-1.5)*(py-1.5));
-  const dispNameR=(rOffR>26?'THE OPEN':sec.name);
+  const dispNameR=(rOffR>105?'THE OPEN':(rOffR>45?'THE DRIFT':sec.name));
   if(dispNameR!==curSecName){curSecName=dispNameR;annEl.textContent=dispNameR;annEl.classList.add('show');annT=0;}
   annT+=dt;
   if(annT>2.6)annEl.classList.remove('show');

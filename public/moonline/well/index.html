@@ -1728,7 +1728,7 @@ function comeHome(p,dt,r,ox,oy,hands){
 // where the machine sits in the frame. near the track it slides across the picture as it always has; further out it stays on
 // the side it is on. it used to slide back to the middle there, so half the way home it went the wrong way on the glass.
 function inFrame(u,a,b){const q=Math.abs(u);return (u<0?-1:1)*(q<=a?q:a+(b-a)*(1-Math.exp(-(q-a)/(b-a))));}
-let shake=0,curSecName='',annT=0,openShown=false,anchorK=0;
+let shake=0,curSecName='',annT=0,openShown=false,farShown=false,anchorK=0;
 const clock=new THREE.Clock();
 
 const OPENED=performance.now();let LETTING=false;
@@ -1767,7 +1767,7 @@ function confirmPick(){
     if(r.nerve!==undefined)r.nerve=rand(0,1);
   }
   racers.forEach(function(r){r.vx=0;r.vy=0;r.xOff=0;});
-  splits={};splitMark=0;splitIdx=-1;openShown=false;anchorK=0;handsT=0;falling=false;homeX=0;homeY=0;homeOx=0;homeOy=0;
+  splits={};splitMark=0;splitIdx=-1;openShown=false;anchorK=0;handsT=0;falling=false;homeX=0;homeY=0;homeOx=0;homeOy=0;farShown=false;
   RUNSCARS=[];CARRIED=REPLAY?{s:[],rel:100}:carriedNow(player.def.key);
   if(machLive()&&CARRIED.s.length){saveMach(player.def.key,Object.assign({v:1,landed:Date.now(),m0:CARRIED.m0,scars:CARRIED.s},CARRIED.d?{d:CARRIED.d}:{}));   // out of the hangar: the crew's unfinished work waits for it
     annEl.textContent='released at '+CARRIED.rel+'%'+(CARRIED.d?' built':'')+', at the pilot\u2019s request';annEl.classList.add('show');annT=0;}
@@ -2273,8 +2273,9 @@ function updateRace(dt){
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=raceT-splitMark;
     splitIdx=si;splitMark=raceT;
   }
-  if(openShown){if(rOff<20)openShown=false;}else{if(rOff>30)openShown=true;}
-  const dispName=(openShown?'THE OPEN':sec.name);
+  if(openShown){if(rOff<30)openShown=false;}else{if(rOff>45)openShown=true;}   // the warning: you are drifting. let go from here and you come home
+  if(farShown){if(rOff<200)farShown=false;}else{if(rOff>250)farShown=true;}   // the well never lets go of the nose, so here it is a distance
+  const dispName=(farShown?'THE OPEN':(openShown?'THE DRIFT':sec.name));
   if(dispName!==curSecName){curSecName=dispName;COMMS.ev('section',dispName);annEl.textContent=dispName;annEl.classList.add('show');annT=0;}
   annT+=dt;
   if(annT>2.6)annEl.classList.remove('show');
@@ -2510,7 +2511,7 @@ function updateRelive(dt){
   camera.fov=(relShot===4?50:58);camera.updateProjectionMatrix();
   // section announce, as it was — and the open, if the line went there
   const rOffR=Math.abs(px);
-  const dispNameR=(rOffR>24?'THE OPEN':sec.name);
+  const dispNameR=(rOffR>250?'THE OPEN':(rOffR>45?'THE DRIFT':sec.name));
   if(dispNameR!==curSecName){curSecName=dispNameR;annEl.textContent=dispNameR;annEl.classList.add('show');annT=0;}
   annT+=dt;
   if(annT>2.6)annEl.classList.remove('show');
