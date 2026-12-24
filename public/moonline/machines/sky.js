@@ -376,7 +376,7 @@ function crossing(o){
 
 const MAKE={well:well,behemoth:behemoth,ringfall:ringfall,crossing:crossing,ironlight:function(){}};
 // ---------------------------------------------------------------- struck: what flies off. the same in every world, made of whatever you hit
-const HITC={crescent:[[1.0,0.84,0.46],[0.40,0.36,0.24]],mariner:[[1.0,0.74,0.46],[0.36,0.25,0.17]],echo:[[1.0,0.56,0.22],[0.20,0.11,0.06]],crossing:[[1.0,0.58,0.22],[0.42,0.38,0.34]],ringfall:[[0.86,0.94,1.0],[0.55,0.62,0.72]],ironlight:[[1.0,0.46,0.12],[0.60,0.16,0.05]],behemoth:[[0.20,0.25,0.42],[0.40,0.48,0.95]],well:[[1.0,0.60,0.24],[0.50,0.18,0.05]]};
+const HITC={fathom:[[0.86,0.94,1.0],[0.42,0.52,0.60]],crescent:[[1.0,0.84,0.46],[0.40,0.36,0.24]],mariner:[[1.0,0.74,0.46],[0.36,0.25,0.17]],echo:[[1.0,0.56,0.22],[0.20,0.11,0.06]],crossing:[[1.0,0.58,0.22],[0.42,0.38,0.34]],ringfall:[[0.86,0.94,1.0],[0.55,0.62,0.72]],ironlight:[[1.0,0.46,0.12],[0.60,0.16,0.05]],behemoth:[[0.20,0.25,0.42],[0.40,0.48,0.95]],well:[[1.0,0.60,0.24],[0.50,0.18,0.05]]};
 const HITS=[];let HGEO=null;
 function strike(x,y,s,side,size,speed){
   if(!HGEO){const n=LO?46:90;HGEO=new THREE.InstancedBufferGeometry();HGEO.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));HGEO.setIndex([0,1,2,0,2,3]);const a=new Float32Array(n*4);for(let i=0;i<n*4;i++)a[i]=Math.random();HGEO.setAttribute('sd',new THREE.InstancedBufferAttribute(a,4));HGEO.instanceCount=n;}
