@@ -308,7 +308,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../machines/gentle.js?v=1"></script>
 <script src="../machines/machines.js?v=7"></script>
-<script src="../machines/sky.js?v=6"></script>
+<script src="../machines/sky.js?v=11"></script>
 <script src="../machines/atoms.js?v=1"></script>
 <script>/*GAME*/
 'use strict';
@@ -1759,7 +1759,7 @@ let phase='grid';
 setTimeout(function(){racers.forEach(function(r){showScars(r.mesh,r.def.key,carriedNow(r.def.key).s);});},0);   // in the bay you see what it has been through
 setInterval(function(){if(phase!=='grid')return;showVehicle();racers.forEach(function(r){const c=carriedNow(r.def.key).s;if(c.length||(r.mesh.userData.scarList||[]).length)showScars(r.mesh,r.def.key,c);});},20000);
 try{if(window.MOONMACHINES)window.MOONMACHINES.begin(renderer,function(){return phase!=='grid'&&phase!=='done';},{first:function(){try{return VEHICLES[sel].key;}catch(e){return 'ship';}}});if(window.MOONMACHINES)window.MOONMACHINES.stones('rock',{geos:astGeos,mat:astMat,live:function(){return asteroids.concat(astFree);}});}catch(e){}
-try{if(window.MOONSKY){window.MOONSKY.begin('crossing',{scene:scene,renderer:renderer,galaxy:galaxy,galaxyDim:0.6,sunGlow:sunGlow,stars:[stars1,stars2],moon:moon,planet:planet,pring:pring,home:home,deck:deck,gantry:worldObjs.map(function(q){return q.mesh;}).filter(function(m){const p=m.geometry.parameters;return (p.width===0.8&&p.height===11)||p.width===33.6;}),motes:[dust.material],noGov:1,light:function(){return 1;},busy:function(){return phase!=='grid'&&phase!=='done';}});
+try{if(window.MOONSKY){window.MOONSKY.begin('crossing',{scene:scene,renderer:renderer,galaxy:galaxy,galaxyDim:0.6,sunGlow:sunGlow,stars:[stars1,stars2],moon:moon,planet:planet,pring:pring,home:home,visitor:visitor,rocks:{geos:astGeos,mat:astMat},deck:deck,gantry:worldObjs.map(function(q){return q.mesh;}).filter(function(m){const p=m.geometry.parameters;return (p.width===0.8&&p.height===11)||p.width===33.6;}),motes:[dust.material],noGov:1,light:function(){return 1;},busy:function(){return phase!=='grid'&&phase!=='done';}});
   const f0=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cam){f0.call(scene,r,sc,cam);window.MOONSKY.frame(SKYS,cam);};}}catch(e){}
 let t=0,raceT=0,cdT=0,cdStep=-1,doneT=0,resShown=false;
 let driftT=0,driftK=0,driftOn=false,raceWentOn=false;   // THE DRIFT: the game within the game
