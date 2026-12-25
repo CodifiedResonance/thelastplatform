@@ -96,6 +96,12 @@ canvas{display:block}
 #results.arrive>#btnRelive,#results.arrive>#btnAgain,#results.arrive>#btnBack,#results.arrive>#resFoot{animation-delay:3.2s}
 @keyframes resIn{from{opacity:0}to{opacity:1}}
 @media (max-width:520px){#resTitle{font-size:16px}}
+/* the ending never runs off the glass: it sits in the middle when it fits, and scrolls when it does not */
+#results{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-top:46px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#results::-webkit-scrollbar{display:none}
+#results>*{flex-shrink:0}#results>:first-child{margin-top:auto}#results>:last-child{margin-bottom:auto}
+@media (max-width:520px),(max-height:700px){.uSay{margin-bottom:14px;line-height:1.65}#resSub{margin-bottom:16px}#resFoot{margin-top:18px}#btnBack{margin-top:12px}}
+@media (max-width:760px){#hintKeys{display:none}}
 #resSub{font-size:12px;letter-spacing:.14em;color:rgba(232,234,238,.75);margin-bottom:26px}
 #relLbl{position:fixed;bottom:26px;left:0;right:0;text-align:center;display:none;
   font-size:10px;letter-spacing:.3em;color:rgba(232,234,238,.55)}

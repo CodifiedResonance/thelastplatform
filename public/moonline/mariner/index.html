@@ -95,6 +95,12 @@ canvas{display:block}
 #results.arrive>#btnRelive,#results.arrive>#btnAgain,#results.arrive>#btnBack,#results.arrive>#resFoot{animation-delay:3.2s}
 @keyframes resIn{from{opacity:0}to{opacity:1}}
 @media (max-width:520px){#resTitle{font-size:16px}}
+/* the ending never runs off the glass: it sits in the middle when it fits, and scrolls when it does not */
+#results{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-top:46px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#results::-webkit-scrollbar{display:none}
+#results>*{flex-shrink:0}#results>:first-child{margin-top:auto}#results>:last-child{margin-bottom:auto}
+@media (max-width:520px),(max-height:700px){.uSay{margin-bottom:14px;line-height:1.65}#resSub{margin-bottom:16px}#resFoot{margin-top:18px}#btnBack{margin-top:12px}}
+@media (max-width:760px){#hintKeys{display:none}}
 #resSub{font-size:12px;letter-spacing:.14em;color:rgba(232,234,238,.75);margin-bottom:26px}
 #relLbl{position:fixed;bottom:26px;left:0;right:0;text-align:center;display:none;
   font-size:10px;letter-spacing:.3em;color:rgba(232,234,238,.55)}
@@ -2387,7 +2393,7 @@ function updateRace(dt){
   anchorK+=(driftK-anchorK)*Math.min(1,dt*(driftK>anchorK?2.2:0.35));   // only the drift puts you in the middle, and it is slow to give you back
   const portraitK=clamp((1.05-camera.aspect)/0.45,0,1);   // a narrow screen has no room to let you slide
   const anchorMix=Math.max(anchorK,portraitK);
-  const wide=Math.max(8.1,wN*0.45);frameK+=((outW>0||p.y>RIM?1:0)-frameK)*Math.min(1,dt*(outW>0||p.y>RIM?1.6:0.3));const lim=lerp(wide,6.4,frameK);
+  const wide=clamp(wN*0.45,8.1,8.8);frameK+=((outW>0||p.y>RIM?1:0)-frameK)*Math.min(1,dt*(outW>0||p.y>RIM?1.6:0.3));const lim=lerp(wide,6.4,frameK);
   const aX=p.x-inFrame((p.x-cxN)*0.45,lim,lim*1.12)*(1-anchorMix)+sx, aY=4.6+p.y-(p.y>0?inFrame(p.y*0.1,4.4,5.4):inFrame(p.y*0.1,5,6.5))*(1-anchorMix)+sy;
   camera.position.set(aX-fX*camR, aY-fY*camR, -fZ*camR);
   camera.lookAt(aX+fX*60, aY+fY*60-3.6, fZ*60-10);

@@ -110,7 +110,8 @@ function well(o){
     vec3 pt=d+er*cp;float sp=length(pt);vec3 et=pt/max(sp,1e-5);
     float b=min(D*sp/sqrt(1.0-2.0/D),75.0);float s=sOf(b);
     float pin=texture2D(tI,vec2((1.0/D)/0.34,s)).r;float pk=texture2D(tP,vec2(0.5,s)).r;
-    bool cap=b<BC;float f0=cp>=0.0?pin:2.0*pk-pin;if(cap&&cp<0.0)f0=0.0;
+    bool cap=b<BC;float fx=pk-pin;if(!cap)fx=mix(asin(min(1.0,abs(cp))),fx,smoothstep(0.04,0.42,abs(cp)));   // where the light turns, it is geometry: no seam
+    float f0=cp>=0.0?pk-fx:pk+fx;if(cap)f0=cp>=0.0?pin:0.0;
     vec3 col=vec3(0.0);float tr=1.0;
     bool away=cp<0.0&&cap;                                   // looking straight out, away from it: the sky as it is
     // where the line of sight goes through the disk: over, round the back, and round again
