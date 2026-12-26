@@ -490,6 +490,7 @@ const WORLD_REV='r2',OLD_REV='r1';let RULES=2;   // 1: the open as it was, for l
 // WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 let splits={},splitMark=0,splitIdx=-1;   // the crossing, sector by sector
+function bestElsewhere(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return !!v&&v.split('|')[1]!==SEED_HEX;}catch(e){return false;}}   // your best here, but in another week's universe
 function loadSplits(){try{const v=window.localStorage.getItem('moonline.splits.'+TRACK_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
 function saveSplits(o){try{window.localStorage.setItem('moonline.splits.'+TRACK_KEY,JSON.stringify(o));}catch(e){}}
 function saveLine(v){try{window.localStorage.setItem('moonline.line.'+TRACK_KEY,String(v)+'|'+SEED_HEX);}catch(e){}}
@@ -1550,13 +1551,13 @@ function showVehicle(){
   vLine.textContent=d.line;
   // each machine, as it meets this world
   const TRAITS={
-    ship:'VIOLENT THRUST \u00b7 ONE HEAT BUDGET \u00b7 BURNS FREE IN THE DARK',
-    pendulum:'HEAVY AT THE POLE \u00b7 HEAT SLOWS THE SWING',
-    sail:'OVERFED \u00b7 SCORCHES IF PINNED \u00b7 FASTEST HERE',
-    trawler:'RICHEST FEED \u00b7 RUNS HOT \u00b7 GORGES ON PLUMES'};
+    ship:'VIOLENT THRUST \u00b7 ONE HEAT BUDGET',
+    pendulum:'HEAVY AT THE POLE \u00b7 WIND COOL, SPEND HOT',
+    sail:'OVERFED \u00b7 FASTEST HERE',
+    trawler:'GORGES \u00b7 RUNS HOT'};
   const HOWTO={
     ship:'Hold the burn \u2014 it escalates the longer you commit. Here the reactor and the planet share one heat. The nightside burns almost free; on the day side the deep throws heat back.',
-    pendulum:'Hold to wind where time runs heavy. Heat lengthens a pendulum, and a long pendulum swings slow: in the furnace the winding slips. Wind cool, spend hot.',
+    pendulum:'Hold to wind where time runs heavy. Heat lengthens a pendulum, and a long pendulum swings slow: in the furnace the winding slips.',
     sail:'Hold to trim. This star is too much: a sail held full heats, and held too hot it scorches for good. Ease it \u2014 let it luff, let it cool, fill it again.',
     trawler:'Hold to open the scoop. The escaping sky is the richest food anywhere, the plumes richest of all, and everything you swallow is scalding.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
@@ -1608,7 +1609,7 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
 (function(){
   const b=$('btnLeave'); if(!b)return;
   let armedAt=0,resetT=null;
-  function leave(){window.location.href=RETURN_URL;}
+  function leave(){window.location.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);}   // back to where you went in
   function ask(){
     if(phase!=='count'&&phase!=='race'){leave();return;}
     const now=Date.now();
@@ -2019,8 +2020,8 @@ function fmtTime(s){
 setTimeout(function(){try{const g0=loadGhost();if(g0){const gs=$('gSub');
   const gm=(VEHICLES.filter(function(v){return v.key===g0.m;})[0]||{}).name||'';
   if(gs)gs.innerHTML+='<br/><span style="opacity:.6;color:#bfe3ff">your line in this universe \u2014 '+fmtTime(g0.t)+(gm?' \u00b7 '+gm:'')+'. it will fly with you.</span>';}}catch(e){}},0);   // after the script has defined your line
-(function(){try{const sl=loadLine();if(sl!==null){
-  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your standing line — '+fmtTime(sl)+'</span>';
+(function(){try{const sl=loadLine();if(sl!==null&&bestElsewhere()){
+  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your best here, in any universe — '+fmtTime(sl)+'</span>';
 }}catch(e){}})();
 (function(){try{const g=$('gSub');
   if(g)g.innerHTML+='<br/><span style="opacity:.45">universe '+SEED_HEX+(SEED_WEEKLY?' \u00b7 this week\u2019s':'')+'</span>';
@@ -2357,14 +2358,14 @@ function updateDone(dt){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
-      if(bk0&&!backSet){bk0.href=RETURN_URL;bk0.style.display='inline-block';}}catch(e){}
+      if(bk0&&!backSet){bk0.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);bk0.style.display='inline-block';}}catch(e){}
     // the universe speaks first, about you. then how long you were in it. no placing: it isn't a race.
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=p.fTime-splitMark;
     const T=p.fTime;
     const tn=function(x){if(x>=100){const q=Math.pow(10,Math.floor(Math.log10(x))-1);x=Math.round(x/q)*q;}return Math.max(1,Math.round(x)).toLocaleString('en-GB');};   // two figures: the rates are not known better than that
     const mt=function(x){return x>=1e6?(x/1e6).toFixed(1)+' million':tn(x);};
     resTitle.innerHTML='While you crossed, KELT-9b lost <b>more than '+mt(T*100000)+' tonnes</b> of sky.';
-    resSub.innerHTML='<div class="uSay">it was never going to keep it.</div><div class="uExp">'+fmtTime(T)+' in the light of KELT-9 \u00b7 the night receives you.'+'</div>';
+    resSub.innerHTML='<div class="uSay">it was never going to keep it.</div><div class="uExp">'+fmtTime(T)+' in the light of KELT-9 \u00b7 the night takes you back.'+'</div>';
     (function(){const m=p.fTime;const sl=loadLine();
       try{$('btnClip').style.display='inline-block';}catch(e){}
       try{$('btnHand').style.display='inline-block';$('btnHand').dataset.t=String(m);$('btnHand').dataset.k=p.def.key;}catch(e){}
@@ -2375,8 +2376,9 @@ function updateDone(dt){
         else if(kept)gl='ahead of your line by '+(had.t-m).toFixed(1)+'s \u00b7 this is your line now';
         else gl=(m-had.t).toFixed(1)+'s behind your line in this universe';
         if(gl)resSub.innerHTML+='<div class="uLine">'+gl+'</div>';}catch(e){}
-      if(sl===null||m<sl){saveLine(m);saveSplits(splits);resSub.innerHTML+='<div class="uLine">a new standing line</div>';}
-      else{resSub.innerHTML+='<div class="uLine">standing line '+fmtTime(sl)+'</div>';}
+      const other=sl!==null&&bestElsewhere();
+      if(sl===null||m<sl){saveLine(m);saveSplits(splits);if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe</div>';}
+      else if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe: '+fmtTime(sl)+'</div>';
       try{
         // if we are inside the page, tell it directly
         if(window.parent&&window.parent!==window)window.parent.postMessage({moonline:'crossed',track:TRACK_KEY},'*');

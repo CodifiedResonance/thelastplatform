@@ -266,7 +266,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="gridUI">
   <div id="gTop">
     <div id="gTitle" class="lbl"><span class="gPre">moonline · edition ii — </span>still</div>
-    <div id="gSub">The Boomerang Nebula: one degree above nothing, colder than the light left over from the beginning of the universe.<br/>The four stayed home: nothing they burn would last out here. Three machines are built for it.<br/>Destination: the dying star at its heart.</div>
+    <div id="gSub">The Boomerang Nebula: a star letting go of itself, and the gas growing cold as it goes.<br/>Nothing the four burn would last out here. Three machines are built for it.<br/>Destination: the dying star at its heart.</div>
   </div>
   <div id="gCard">
     <div id="gRow">
@@ -502,6 +502,7 @@ const WORLD_REV='r2',OLD_REV='r1';let RULES=2;   // 1: the open as it was, for l
 // WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 let splits={},splitMark=0,splitIdx=-1;   // the crossing, sector by sector
+function bestElsewhere(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return !!v&&v.split('|')[1]!==SEED_HEX;}catch(e){return false;}}   // your best here, but in another week's universe
 function loadSplits(){try{const v=window.localStorage.getItem('moonline.splits.'+TRACK_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
 function saveSplits(o){try{window.localStorage.setItem('moonline.splits.'+TRACK_KEY,JSON.stringify(o));}catch(e){}}
 function saveLine(v){try{window.localStorage.setItem('moonline.line.'+TRACK_KEY,String(v)+'|'+SEED_HEX);}catch(e){}}
@@ -1720,8 +1721,8 @@ function showVehicle(){
   try{$('gNextLbl').textContent='next \u00b7 '+VEHICLES[(sel+1)%VEHICLES.length].name;}catch(e){}
   vLine.textContent=d.line;
   // each machine, as it meets this world
-  const TRAITS={phonon:'CARRIES ITS OWN WARMTH \u00b7 HOLD TO FOLD',miser:'KEEPS EVERYTHING \u00b7 HOLD TO SPEND',meissner:'SUPERCONDUCTING \u00b7 HOLD TO DRAW CURRENT'};
-  const HOWTO={miser:'Wrapped in foil on foil, it loses a fraction of what anything else would, and catches little of the star. Hold to spend: its warmth runs its engine, and with a cold side one degree above nothing a heat engine here is almost perfect. Spend it all and it is still.',meissner:'Below 9.2 K its coils carry current with no loss at all: the cold is what it runs on. Hold to draw full current. A knock warms it, and so does the star; draw more than the cold allows and it quenches, its coils going normal at once. It cannot freeze. It can only warm.',phonon:'All it has is the heat it left with, and the cold takes it through every surface. Hold to fold: the lattice draws in, it loses less, and it moves and steers less. A warm body loses heat fastest. Too cold and it stiffens; let it go out and it is still. Only the star gives warmth back.'};
+  const TRAITS={phonon:'HOLD TO FOLD \u00b7 SMALL KEEPS WARM',miser:'FOIL ON FOIL \u00b7 HOLD TO SPEND',meissner:'SUPERCONDUCTING \u00b7 HOLD TO DRAW CURRENT'};
+  const HOWTO={miser:'It loses a fraction of what anything else would, and catches little of the star. Hold to spend: its warmth runs its engine, and against a sky this cold a heat engine is almost perfect. Spend it all and it is still.',meissner:'Below 9.2 K its coils carry current with no loss at all: the cold is what it runs on. Hold to draw full current. A knock warms it, and so does the star; draw more than the cold allows and it quenches, its coils going normal at once. It cannot freeze. It can only warm.',phonon:'The cold takes its heat through every surface. Hold to fold: the lattice draws in, it loses less, and it moves and steers less. A warm body loses heat fastest. Too cold and it stiffens; let it go out and it is still. Only the star gives warmth back.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
   $('vHow').textContent=HOWTO[d.key]||'';
   try{const ch=crewHTML(d.key);$('gCrew').innerHTML=ch;$('gCrew').style.display=ch?'block':'none';
@@ -1773,7 +1774,7 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
 (function(){
   const b=$('btnLeave'); if(!b)return;
   let armedAt=0,resetT=null;
-  function leave(){window.location.href=RETURN_URL;}
+  function leave(){window.location.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);}   // back to where you went in
   function ask(){
     if(phase!=='count'&&phase!=='race'){leave();return;}
     const now=Date.now();
@@ -1860,7 +1861,7 @@ $('btnHand').addEventListener('click',async function(e){
 });
 function bayScars(){try{racers.forEach(function(r){const h=HANDED_MACH&&HANDED_MACH.k===r.def.key;scarMarks(r.mesh,r.def.key,h?HANDED_MACH.cond.s:condFromNow(r.def.key).s,h?{}:asWas(r.def.key));});}catch(e){}}
 setTimeout(bayScars,0);setInterval(function(){if(phase!=='grid')return;showVehicle();bayScars();},20000);   // the crew is working while you look
-$('fieldNote').innerHTML='the Boomerang Nebula \u00b7 Centaurus, about 5,000 light-years \u00b7 a dying star shedding itself at about 164 km/s \u00b7 about 1 K, colder than the cosmic background at 2.7 K \u00b7 Sahai and Nyman, 1997';
+$('fieldNote').innerHTML='in Centaurus \u00b7 thrown out at about 164 km/s \u00b7 about 1 K, against 2.7 K for the sky behind it \u00b7 Sahai and Nyman, 1997';
 showVehicle();
 
 // ------------------------------------------------------------ state
@@ -2183,8 +2184,8 @@ function fmtTime(s){
 setTimeout(function(){try{const g0=loadGhost();if(g0){const gs=$('gSub');
   const gm=(VEHICLES.filter(function(v){return v.key===g0.m;})[0]||{}).name||'';
   if(gs)gs.innerHTML+='<br/><span style="opacity:.6;color:#bfe3ff">your line in this universe \u2014 '+fmtTime(g0.t)+(gm?' \u00b7 '+gm:'')+'. it will fly with you.</span>';}}catch(e){}},0);   // after the script has defined your line
-(function(){try{const sl=loadLine();if(sl!==null){
-  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your standing line — '+fmtTime(sl)+'</span>';
+(function(){try{const sl=loadLine();if(sl!==null&&bestElsewhere()){
+  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your best here, in any universe — '+fmtTime(sl)+'</span>';
 }}catch(e){}})();
 (function(){try{const g=$('gSub');
   if(g)g.innerHTML+='<br/><span style="opacity:.45">universe '+SEED_HEX+(SEED_WEEKLY?' \u00b7 this week\u2019s':'')+'</span>';
@@ -2508,7 +2509,7 @@ function updateDone(dt){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
-      if(bk0&&!backSet){bk0.href=RETURN_URL;bk0.style.display='inline-block';}}catch(e){}
+      if(bk0&&!backSet){bk0.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);bk0.style.display='inline-block';}}catch(e){}
     // the universe speaks first, about you. then how long you were in it. no placing: it isn't a race.
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=p.fTime-splitMark;
     const T=p.fTime;
@@ -2517,11 +2518,11 @@ function updateDone(dt){
     if(frozen){
       const pct=clamp(Math.floor((p.frozeAt||p.s)/FINISH*100),0,99);
       resTitle.innerHTML=p.def.name+' is still.';
-      resSub.innerHTML='<div class="uSay">the cold took the last of its warmth '+pct+'% of the way to the star. out here nothing gives warmth back but the star, and a warm body loses it fastest.</div><div class="uExp">'+fmtTime(T)+' in the cold \u00b7 this crossing leaves no line.'+'</div>';
+      resSub.innerHTML='<div class="uSay">the cold took the last of its warmth '+pct+'% of the way to the star. a warm body loses it fastest.</div><div class="uExp">'+fmtTime(T)+' in the cold \u00b7 this crossing leaves no line.'+'</div>';
     }else{
       const grewKm=Math.round(T*164);   // the outflow spreads at about 164 km/s
       resTitle.innerHTML='While you crossed, the nebula grew by about <b>'+grewKm.toLocaleString('en-GB')+' kilometres</b>, and it is still cooling as it grows.';
-      resSub.innerHTML='<div class="uSay">it is about one degree above absolute zero, colder than the light left over from the beginning of the universe: the only place known where that light warms what it touches. first seen in 1980, and named for the shape its lobes seemed to make.</div><div class="uExp">'+fmtTime(T)+' in the cold \u00b7 '+(p.def.key==='meissner'?(p.def.name+' came through superconducting as far as the dust round the star.'):(p.def.name+' arrived with '+Math.round(warmth)+'% of its warmth.'))+'</div>';
+      resSub.innerHTML='<div class="uSay">the oldest light there is warms it. nowhere else we know of is that true. it was named in 1980, for the shape its lobes seemed to make.</div><div class="uExp">'+fmtTime(T)+' in the cold \u00b7 '+(p.def.key==='meissner'?(p.def.name+' came through superconducting as far as the dust round the star.'):(p.def.name+' arrived with '+Math.round(warmth)+'% of its warmth.'))+'</div>';
     }
     {const ec=endCond(),nNew=RUNSCARS.length;
      let cl=(frozen?'the tardigrades are '+Math.floor(cargo)+'% unharmed, still asleep \u00b7 ':'the tardigrades arrived '+Math.floor(cargo)+'% unharmed, still asleep \u00b7 ')+p.def.name+(nNew?' took '+nNew+' scar'+(nNew>1?'s':''):' took no scars');
@@ -2544,8 +2545,9 @@ function updateDone(dt){
         else if(kept)gl='ahead of your line by '+(had.t-m).toFixed(1)+'s \u00b7 this is your line now';
         else gl=(m-had.t).toFixed(1)+'s behind your line in this universe';
         if(gl)resSub.innerHTML+='<div class="uLine">'+gl+'</div>';}catch(e){}
-      if(sl===null||m<sl){saveLine(m);saveSplits(splits);resSub.innerHTML+='<div class="uLine">a new standing line</div>';}
-      else{resSub.innerHTML+='<div class="uLine">standing line '+fmtTime(sl)+'</div>';}
+      const other=sl!==null&&bestElsewhere();
+      if(sl===null||m<sl){saveLine(m);saveSplits(splits);if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe</div>';}
+      else if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe: '+fmtTime(sl)+'</div>';
       try{
         // if we are inside the page, tell it directly
         if(window.parent&&window.parent!==window)window.parent.postMessage({moonline:'crossed',track:TRACK_KEY},'*');

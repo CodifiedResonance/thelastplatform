@@ -265,7 +265,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="gridUI">
   <div id="gTop">
     <div id="gTitle" class="lbl"><span class="gPre">moonline · edition ii — </span>crescent</div>
-    <div id="gSub">Io: the most volcanic world we know, squeezed by Jupiter until it erupts. Fly low under the plumes; the radiation is counting.<br/>Destination: out through the flux tube.</div>
+    <div id="gSub">Io: a moon squeezed by Jupiter until it erupts. Fly low, under the plumes.<br/>Destination: out through the flux tube.</div>
   </div>
   <div id="gCard">
     <div id="gRow">
@@ -500,6 +500,7 @@ const WORLD_REV='r2',OLD_REV='r1';let RULES=2;   // 1: the open as it was, for l
 // WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 let splits={},splitMark=0,splitIdx=-1;   // the crossing, sector by sector
+function bestElsewhere(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return !!v&&v.split('|')[1]!==SEED_HEX;}catch(e){return false;}}   // your best here, but in another week's universe
 function loadSplits(){try{const v=window.localStorage.getItem('moonline.splits.'+TRACK_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
 function saveSplits(o){try{window.localStorage.setItem('moonline.splits.'+TRACK_KEY,JSON.stringify(o));}catch(e){}}
 function saveLine(v){try{window.localStorage.setItem('moonline.line.'+TRACK_KEY,String(v)+'|'+SEED_HEX);}catch(e){}}
@@ -1633,8 +1634,8 @@ function showVehicle(){
   try{$('gNextLbl').textContent='next \u00b7 '+VEHICLES[(sel+1)%VEHICLES.length].name;}catch(e){}
   vLine.textContent=d.line;
   // each machine, as it meets this world
-  const TRAITS={ship:'BURN \u00b7 THE DOSE KEEPS COUNT',pendulum:'RESONANCE \u00b7 BANK THE RISE AND FALL',sail:'A FAINT SUN \u00b7 THE PLUMES FILL IT',trawler:'FEEDS ON THE PLUMES \u00b7 NOTHING IN THE ECLIPSE'};
-  const HOWTO={ship:'Hold the burn \u2014 it escalates, and the reactor heats. Jupiter\u2019s radiation counts every second you spend here: speed is the only shield you have.',pendulum:'Io is held in a rhythm with Europa and Ganymede, and so is this. Hold, and every rise and fall a plume gives you is banked; let go and it comes back as speed.',sail:'Sunlight here is a twenty-seventh of Earth\u2019s, and none in the eclipse. But a plume is gas going somewhere: trim inside one and it fills the sail, and lifts you hard.',trawler:'Hold to open the scoop. Io has almost no air, except where a vent is erupting: fly through the plumes and feed. In the eclipse even that air freezes and falls.'};
+  const TRAITS={ship:'BURN \u00b7 SPEED IS YOUR SHIELD',pendulum:'RESONANCE \u00b7 BANK THE RISE AND FALL',sail:'RIDES THE PLUMES',trawler:'FEEDS ON THE PLUMES \u00b7 NOTHING IN THE ECLIPSE'};
+  const HOWTO={ship:'Hold the burn \u2014 it escalates, and the reactor heats. Jupiter\u2019s radiation counts every second you spend here.',pendulum:'Io is held in a rhythm with Europa and Ganymede, and so is this. Hold, and every rise and fall a plume gives you is banked; let go and it comes back as speed.',sail:'Sunlight here is a twenty-seventh of Earth\u2019s, and none in the eclipse. But a plume is gas going somewhere: trim inside one and it fills the sail, and lifts you hard.',trawler:'Hold to open the scoop. Io has almost no air, except where a vent is erupting: fly through the plumes and feed.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
   $('vHow').textContent=HOWTO[d.key]||'';
   try{const ch=crewHTML(d.key);$('gCrew').innerHTML=ch;$('gCrew').style.display=ch?'block':'none';
@@ -1686,7 +1687,7 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
 (function(){
   const b=$('btnLeave'); if(!b)return;
   let armedAt=0,resetT=null;
-  function leave(){window.location.href=RETURN_URL;}
+  function leave(){window.location.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);}   // back to where you went in
   function ask(){
     if(phase!=='count'&&phase!=='race'){leave();return;}
     const now=Date.now();
@@ -1773,7 +1774,7 @@ $('btnHand').addEventListener('click',async function(e){
 });
 function bayScars(){try{racers.forEach(function(r){const h=HANDED_MACH&&HANDED_MACH.k===r.def.key;scarMarks(r.mesh,r.def.key,h?HANDED_MACH.cond.s:condFromNow(r.def.key).s,h?{}:asWas(r.def.key));});}catch(e){}}
 setTimeout(bayScars,0);setInterval(function(){if(phase!=='grid')return;showVehicle();bayScars();},20000);   // the crew is working while you look
-$('fieldNote').innerHTML='Io \u00b7 the most volcanic world we know \u00b7 its first plume seen by Linda Morabito in a Voyager 1 navigation image, March 1979 \u00b7 35 to 52 light-minutes from Earth';
+$('fieldNote').innerHTML='the picture was Voyager 1\u2019s \u00b7 Morabito et al., Science, 1979 \u00b7 Io is 35 to 52 light-minutes from Earth';
 showVehicle();
 
 // ------------------------------------------------------------ state
@@ -2106,8 +2107,8 @@ function fmtTime(s){
 setTimeout(function(){try{const g0=loadGhost();if(g0){const gs=$('gSub');
   const gm=(VEHICLES.filter(function(v){return v.key===g0.m;})[0]||{}).name||'';
   if(gs)gs.innerHTML+='<br/><span style="opacity:.6;color:#bfe3ff">your line in this universe \u2014 '+fmtTime(g0.t)+(gm?' \u00b7 '+gm:'')+'. it will fly with you.</span>';}}catch(e){}},0);   // after the script has defined your line
-(function(){try{const sl=loadLine();if(sl!==null){
-  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your standing line — '+fmtTime(sl)+'</span>';
+(function(){try{const sl=loadLine();if(sl!==null&&bestElsewhere()){
+  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your best here, in any universe — '+fmtTime(sl)+'</span>';
 }}catch(e){}})();
 (function(){try{const g=$('gSub');
   if(g)g.innerHTML+='<br/><span style="opacity:.45">universe '+SEED_HEX+(SEED_WEEKLY?' \u00b7 this week\u2019s':'')+'</span>';
@@ -2427,7 +2428,7 @@ function updateDone(dt){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
-      if(bk0&&!backSet){bk0.href=RETURN_URL;bk0.style.display='inline-block';}}catch(e){}
+      if(bk0&&!backSet){bk0.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);bk0.style.display='inline-block';}}catch(e){}
     // the universe speaks first, about you. then how long you were in it. no placing: it isn't a race.
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=p.fTime-splitMark;
     const T=p.fTime;
@@ -2435,7 +2436,7 @@ function updateDone(dt){
     const mt=function(x){return x>=1e6?(x/1e6).toFixed(1)+' million':tn(x);};
     const tIo=Math.max(1,Math.round(T));   // Io loses about a tonne of itself to Jupiter's sky every second
     resTitle.innerHTML='While you crossed, Io lost about <b>'+tIo.toLocaleString('en-GB')+' tonnes</b> of itself to space.';
-    resSub.innerHTML='<div class="uSay">the first plume was seen in 1979 by Linda Morabito, as a faint crescent off Io\u2019s edge in a picture taken to steer by. it is the most volcanic world we know.</div><div class="uExp">'+fmtTime(T)+' over Io \u00b7 a dose of '+Math.floor(dose)+'% \u00b7 out through the flux tube.'+'</div>';
+    resSub.innerHTML='<div class="uSay">the first plume was seen in 1979 by Linda Morabito, as a faint crescent off Io\u2019s edge in a picture taken to steer by.</div><div class="uExp">'+fmtTime(T)+' over Io \u00b7 a dose of '+Math.floor(dose)+'% \u00b7 out through the flux tube.'+'</div>';
     {const ec=endCond(),nNew=RUNSCARS.length;
      let cl='the images arrived '+Math.floor(cargo)+'% clear \u00b7 '+p.def.name+(nNew?' took '+nNew+' scar'+(nNew>1?'s':''):' took no scars');
      if(HANDED_MACH)cl+=' \u00b7 carried by '+(HANDED_MACH.hands+1)+' hands';
@@ -2457,8 +2458,9 @@ function updateDone(dt){
         else if(kept)gl='ahead of your line by '+(had.t-m).toFixed(1)+'s \u00b7 this is your line now';
         else gl=(m-had.t).toFixed(1)+'s behind your line in this universe';
         if(gl)resSub.innerHTML+='<div class="uLine">'+gl+'</div>';}catch(e){}
-      if(sl===null||m<sl){saveLine(m);saveSplits(splits);resSub.innerHTML+='<div class="uLine">a new standing line</div>';}
-      else{resSub.innerHTML+='<div class="uLine">standing line '+fmtTime(sl)+'</div>';}
+      const other=sl!==null&&bestElsewhere();
+      if(sl===null||m<sl){saveLine(m);saveSplits(splits);if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe</div>';}
+      else if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe: '+fmtTime(sl)+'</div>';
       try{
         // if we are inside the page, tell it directly
         if(window.parent&&window.parent!==window)window.parent.postMessage({moonline:'crossed',track:TRACK_KEY},'*');

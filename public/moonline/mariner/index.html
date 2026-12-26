@@ -265,7 +265,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="gridUI">
   <div id="gTop">
     <div id="gTitle" class="lbl"><span class="gPre">moonline · edition ii — </span>mariner</div>
-    <div id="gSub">Valles Marineris: a canyon four thousand kilometres long and up to seven deep, found by a probe called Mariner. Home is light-minutes away.<br/>Destination: out onto the plains of Chryse.</div>
+    <div id="gSub">Valles Marineris, Mars: where a planet cracked open and never closed. Named for the probe that found it.<br/>Destination: out onto the plains of Chryse.</div>
   </div>
   <div id="gCard">
     <div id="gRow">
@@ -500,6 +500,7 @@ const WORLD_REV='r2',OLD_REV='r1';let RULES=2;   // 1: the open as it was, for l
 // WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 let splits={},splitMark=0,splitIdx=-1;   // the crossing, sector by sector
+function bestElsewhere(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return !!v&&v.split('|')[1]!==SEED_HEX;}catch(e){return false;}}   // your best here, but in another week's universe
 function loadSplits(){try{const v=window.localStorage.getItem('moonline.splits.'+TRACK_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
 function saveSplits(o){try{window.localStorage.setItem('moonline.splits.'+TRACK_KEY,JSON.stringify(o));}catch(e){}}
 function saveLine(v){try{window.localStorage.setItem('moonline.line.'+TRACK_KEY,String(v)+'|'+SEED_HEX);}catch(e){}}
@@ -1696,8 +1697,8 @@ function showVehicle(){
   try{$('gNextLbl').textContent='next \u00b7 '+VEHICLES[(sel+1)%VEHICLES.length].name;}catch(e){}
   vLine.textContent=d.line;
   // each machine, as it meets this world
-  const TRAITS={ship:'BURN \u00b7 THE WALLS DO NOT MOVE',pendulum:'A FALL THAT KEEPS GOING \u00b7 HOLD TO DROP',sail:'A SMALLER SUN \u00b7 BEST WHERE THE CANYON OPENS',trawler:'FEEDS ON THE THIN AIR \u00b7 BEST DOWN DEEP'};
-  const HOWTO={ship:'Hold the burn \u2014 it escalates, and the reactor heats. Speed is easy in thin air; turning is not. The faster you go, the sooner you must turn for the walls.',pendulum:'Hold and it lets itself fall: every metre it drops is banked. Let go and the fall comes back as speed. Climb again before the floor.',sail:'Mars gets less than half of Earth\u2019s sunlight, and the canyon hides most of it. Trim where the canyon is wide or high on the walls. A trimmed sail turns slowly, and a storm leans on it.',trawler:'Hold to open the scoop. The air is less than a hundredth of Earth\u2019s, but the canyon floor is seven kilometres down, where it is thickest. Fly low. In a storm the scoop takes dust.'};
+  const TRAITS={ship:'BURN \u00b7 TURN EARLY',pendulum:'A FALL THAT KEEPS GOING',sail:'BEST WHERE THE CANYON OPENS',trawler:'BEST DOWN DEEP'};
+  const HOWTO={ship:'Hold the burn \u2014 it escalates, and the reactor heats. Speed is easy in thin air; turning is not.',pendulum:'Hold and it lets itself fall: every metre it drops is banked. Let go and the fall comes back as speed. Climb again before the floor.',sail:'Mars gets less than half of Earth\u2019s sunlight, and the canyon hides most of it. Trim where it is wide, or high on the walls. A trimmed sail turns slowly, and a storm leans on it.',trawler:'Hold to open the scoop. The air is less than a hundredth of Earth\u2019s, and lies thickest on the canyon floor. In a storm the scoop takes dust.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
   $('vHow').textContent=HOWTO[d.key]||'';
   try{const ch=crewHTML(d.key);$('gCrew').innerHTML=ch;$('gCrew').style.display=ch?'block':'none';
@@ -1749,7 +1750,7 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
 (function(){
   const b=$('btnLeave'); if(!b)return;
   let armedAt=0,resetT=null;
-  function leave(){window.location.href=RETURN_URL;}
+  function leave(){window.location.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);}   // back to where you went in
   function ask(){
     if(phase!=='count'&&phase!=='race'){leave();return;}
     const now=Date.now();
@@ -1836,7 +1837,7 @@ $('btnHand').addEventListener('click',async function(e){
 });
 function bayScars(){try{racers.forEach(function(r){const h=HANDED_MACH&&HANDED_MACH.k===r.def.key;scarMarks(r.mesh,r.def.key,h?HANDED_MACH.cond.s:condFromNow(r.def.key).s,h?{}:asWas(r.def.key));});}catch(e){}}
 setTimeout(bayScars,0);setInterval(function(){if(phase!=='grid')return;showVehicle();bayScars();},20000);   // the crew is working while you look
-$('fieldNote').innerHTML='Valles Marineris \u00b7 about 4,000 km long, up to 7 km deep \u00b7 found by Mariner 9, 1971\u201372 \u00b7 Mars is 4 to 22 light-minutes from Earth';
+$('fieldNote').innerHTML='Mars loses about 100 grams of air a second \u00b7 MAVEN, 2015 \u00b7 the canyon was found by Mariner 9, 1971\u201372';
 showVehicle();
 
 // ------------------------------------------------------------ state
@@ -2185,8 +2186,8 @@ function fmtTime(s){
 setTimeout(function(){try{const g0=loadGhost();if(g0){const gs=$('gSub');
   const gm=(VEHICLES.filter(function(v){return v.key===g0.m;})[0]||{}).name||'';
   if(gs)gs.innerHTML+='<br/><span style="opacity:.6;color:#bfe3ff">your line in this universe \u2014 '+fmtTime(g0.t)+(gm?' \u00b7 '+gm:'')+'. it will fly with you.</span>';}}catch(e){}},0);   // after the script has defined your line
-(function(){try{const sl=loadLine();if(sl!==null){
-  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your standing line — '+fmtTime(sl)+'</span>';
+(function(){try{const sl=loadLine();if(sl!==null&&bestElsewhere()){
+  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your best here, in any universe — '+fmtTime(sl)+'</span>';
 }}catch(e){}})();
 (function(){try{const g=$('gSub');
   if(g)g.innerHTML+='<br/><span style="opacity:.45">universe '+SEED_HEX+(SEED_WEEKLY?' \u00b7 this week\u2019s':'')+'</span>';
@@ -2513,7 +2514,7 @@ function updateDone(dt){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
-      if(bk0&&!backSet){bk0.href=RETURN_URL;bk0.style.display='inline-block';}}catch(e){}
+      if(bk0&&!backSet){bk0.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);bk0.style.display='inline-block';}}catch(e){}
     // the universe speaks first, about you. then how long you were in it. no placing: it isn't a race.
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=p.fTime-splitMark;
     const T=p.fTime;
@@ -2543,8 +2544,9 @@ function updateDone(dt){
         else if(kept)gl='ahead of your line by '+(had.t-m).toFixed(1)+'s \u00b7 this is your line now';
         else gl=(m-had.t).toFixed(1)+'s behind your line in this universe';
         if(gl)resSub.innerHTML+='<div class="uLine">'+gl+'</div>';}catch(e){}
-      if(sl===null||m<sl){saveLine(m);saveSplits(splits);resSub.innerHTML+='<div class="uLine">a new standing line</div>';}
-      else{resSub.innerHTML+='<div class="uLine">standing line '+fmtTime(sl)+'</div>';}
+      const other=sl!==null&&bestElsewhere();
+      if(sl===null||m<sl){saveLine(m);saveSplits(splits);if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe</div>';}
+      else if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe: '+fmtTime(sl)+'</div>';
       try{
         // if we are inside the page, tell it directly
         if(window.parent&&window.parent!==window)window.parent.postMessage({moonline:'crossed',track:TRACK_KEY},'*');

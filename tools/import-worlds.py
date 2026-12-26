@@ -120,7 +120,7 @@ write(os.path.join(ml, "index.html"), """<!doctype html>
 </head>
 <body>
 <div id="moonline-descent"></div>
-<script src="/moonline/descent/descent.js"></script>
+<script src="/moonline/descent/descent.js?v=2"></script>
 </body>
 </html>
 """ % {"s": SITE})

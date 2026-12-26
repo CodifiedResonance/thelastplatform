@@ -4,18 +4,18 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
 <title>MOONLINE — Track 04: The Behemoth</title>
-<meta name="description" content="A comet-tail of hydrogen larger than its star, surviving only because the star is too gentle to blow it away. Ride the breath out."/>
+<meta name="description" content="A comet-tail of hydrogen, larger than its star. Ride the breath out."/>
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="MOONLINE · The Last Platform"/>
 <meta property="og:title" content="MOONLINE — The Behemoth"/>
-<meta property="og:description" content="A comet-tail of hydrogen larger than its star, surviving only because the star is too gentle to blow it away. Ride the breath out."/>
+<meta property="og:description" content="A comet-tail of hydrogen, larger than its star. Ride the breath out."/>
 <meta property="og:url" content="https://thelastplatform.com/moonline/behemoth/"/>
 <meta property="og:image" content="https://thelastplatform.com/moonline/og/behemoth.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="MOONLINE — The Behemoth"/>
-<meta name="twitter:description" content="A comet-tail of hydrogen larger than its star, surviving only because the star is too gentle to blow it away. Ride the breath out."/>
+<meta name="twitter:description" content="A comet-tail of hydrogen, larger than its star. Ride the breath out."/>
 <meta name="twitter:image" content="https://thelastplatform.com/moonline/og/behemoth.png"/>
 <meta name="theme-color" content="#04050a"/>
 <style>
@@ -487,6 +487,7 @@ const WORLD_REV='r2',OLD_REV='r1';let RULES=2;   // 1: the open as it was, for l
 // WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 let splits={},splitMark=0,splitIdx=-1;   // the crossing, sector by sector
+function bestElsewhere(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return !!v&&v.split('|')[1]!==SEED_HEX;}catch(e){return false;}}   // your best here, but in another week's universe
 function loadSplits(){try{const v=window.localStorage.getItem('moonline.splits.'+TRACK_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
 function saveSplits(o){try{window.localStorage.setItem('moonline.splits.'+TRACK_KEY,JSON.stringify(o));}catch(e){}}
 function saveLine(v){try{window.localStorage.setItem('moonline.line.'+TRACK_KEY,String(v)+'|'+SEED_HEX);}catch(e){}}
@@ -1551,7 +1552,7 @@ function showVehicle(){
   try{$('gNextLbl').textContent='next \u00b7 '+VEHICLES[(sel+1)%VEHICLES.length].name;}catch(e){}
   vLine.textContent=d.line;
   // each machine, as it meets this world
-  const TRAITS={ship:'VIOLENT THRUST \u00b7 BURN WITH THE CURRENT',pendulum:'DAMPED BY THICK GAS \u00b7 DRIVEN BY THE BREATH',sail:'NO STARLIGHT TO SPEAK OF \u00b7 SAILS ON THE BREATH',trawler:'HOME \u00b7 FEEDS BEST OUT OF THE STREAM'};
+  const TRAITS={ship:'VIOLENT THRUST \u00b7 BURN WITH THE CURRENT',pendulum:'DRIVEN BY THE BREATH',sail:'SAILS ON THE BREATH',trawler:'HOME \u00b7 FEEDS BEST OUT OF THE STREAM'};
   const HOWTO={ship:'Hold the burn \u2014 it escalates, and it heats. Inside the stream the moving gas carries the heat away. Across the crosswind the burn is wasted.',pendulum:'Gas this thick damps a pendulum \u2014 but the planet breathes, and a pendulum pushed in time with a rhythm grows. Hold on the in-breath; let go on the out-breath.',sail:'This star is too dim to sail by. Trim to the planet\u2019s breath instead: the stream is your wind, and a crosswind throws a full sail hard.',trawler:'Hold to open the scoop. Everything here is food. Gas moving with you fills the scoop slowly; still gas fills it fast, and drags.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
   $('vHow').textContent=HOWTO[d.key]||'';
@@ -1602,7 +1603,7 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
 (function(){
   const b=$('btnLeave'); if(!b)return;
   let armedAt=0,resetT=null;
-  function leave(){window.location.href=RETURN_URL;}
+  function leave(){window.location.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);}   // back to where you went in
   function ask(){
     if(phase!=='count'&&phase!=='race'){leave();return;}
     const now=Date.now();
@@ -2009,8 +2010,8 @@ function fmtTime(s){
 setTimeout(function(){try{const g0=loadGhost();if(g0){const gs=$('gSub');
   const gm=(VEHICLES.filter(function(v){return v.key===g0.m;})[0]||{}).name||'';
   if(gs)gs.innerHTML+='<br/><span style="opacity:.6;color:#bfe3ff">your line in this universe \u2014 '+fmtTime(g0.t)+(gm?' \u00b7 '+gm:'')+'. it will fly with you.</span>';}}catch(e){}},0);   // after the script has defined your line
-(function(){try{const sl=loadLine();if(sl!==null){
-  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your standing line — '+fmtTime(sl)+'</span>';
+(function(){try{const sl=loadLine();if(sl!==null&&bestElsewhere()){
+  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your best here, in any universe — '+fmtTime(sl)+'</span>';
 }}catch(e){}})();
 (function(){try{const g=$('gSub');
   if(g)g.innerHTML+='<br/><span style="opacity:.45">universe '+SEED_HEX+(SEED_WEEKLY?' \u00b7 this week\u2019s':'')+'</span>';
@@ -2339,7 +2340,7 @@ function updateDone(dt){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
-      if(bk0&&!backSet){bk0.href=RETURN_URL;bk0.style.display='inline-block';}}catch(e){}
+      if(bk0&&!backSet){bk0.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);bk0.style.display='inline-block';}}catch(e){}
     // the universe speaks first, about you. then how long you were in it. no placing: it isn't a race.
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=p.fTime-splitMark;
     const T=p.fTime;
@@ -2357,8 +2358,9 @@ function updateDone(dt){
         else if(kept)gl='ahead of your line by '+(had.t-m).toFixed(1)+'s \u00b7 this is your line now';
         else gl=(m-had.t).toFixed(1)+'s behind your line in this universe';
         if(gl)resSub.innerHTML+='<div class="uLine">'+gl+'</div>';}catch(e){}
-      if(sl===null||m<sl){saveLine(m);saveSplits(splits);resSub.innerHTML+='<div class="uLine">a new standing line</div>';}
-      else{resSub.innerHTML+='<div class="uLine">standing line '+fmtTime(sl)+'</div>';}
+      const other=sl!==null&&bestElsewhere();
+      if(sl===null||m<sl){saveLine(m);saveSplits(splits);if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe</div>';}
+      else if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe: '+fmtTime(sl)+'</div>';
       try{
         // if we are inside the page, tell it directly
         if(window.parent&&window.parent!==window)window.parent.postMessage({moonline:'crossed',track:TRACK_KEY},'*');

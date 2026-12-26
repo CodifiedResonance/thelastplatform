@@ -266,7 +266,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="gridUI">
   <div id="gTop">
     <div id="gTitle" class="lbl"><span class="gPre">moonline · edition ii — </span>metronome</div>
-    <div id="gSub">The first pulsar ever found turns once every 1.34 seconds. You will not see its beam.<br/>You will hear it, and read it on the chart. Destination: out past it.</div>
+    <div id="gSub">CP 1919: a star the size of a city, still keeping time. You will not see its beam. Listen for it, and watch the chart.<br/>Destination: out past it.</div>
   </div>
   <div id="gCard">
     <div id="gRow">
@@ -501,6 +501,7 @@ const WORLD_REV='r3',OLD_REV='r2';let RULES=2;   // 1: the open as it was, for l
 // WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 let splits={},splitMark=0,splitIdx=-1;   // the crossing, sector by sector
+function bestElsewhere(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return !!v&&v.split('|')[1]!==SEED_HEX;}catch(e){return false;}}   // your best here, but in another week's universe
 function loadSplits(){try{const v=window.localStorage.getItem('moonline.splits.'+TRACK_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
 function saveSplits(o){try{window.localStorage.setItem('moonline.splits.'+TRACK_KEY,JSON.stringify(o));}catch(e){}}
 function saveLine(v){try{window.localStorage.setItem('moonline.line.'+TRACK_KEY,String(v)+'|'+SEED_HEX);}catch(e){}}
@@ -1615,8 +1616,8 @@ function showVehicle(){
   try{$('gNextLbl').textContent='next \u00b7 '+VEHICLES[(sel+1)%VEHICLES.length].name;}catch(e){}
   vLine.textContent=d.line;
   // each machine, as it meets this world
-  const TRAITS={ship:'BURN BETWEEN THE BEATS \u00b7 THE BEAM HEATS THE REACTOR',pendulum:'RESONANCE \u00b7 WIND ON THE BEAT',sail:'CARRIED BY THE BEAM \u00b7 AFTER THE PASS',trawler:'FEEDS ON THE PULSAR WIND \u00b7 BEST CLOSE IN'};
-  const HOWTO={ship:'Hold the burn \u2014 it escalates, and it heats. Each sweep of the beam pours heat into a burning reactor: burn between the beats, or climb out of the beam\u2019s plane.',pendulum:'A pendulum pushed in time grows. Hold as the beam crosses you, let go between: every beat you catch winds it further, and letting go spends it.',sail:'The beam pushes everything away from the star. Before the pass it is in your face: keep the sail furled. After it, trim as each beat crosses you.',trawler:'Hold to open the scoop. The pulsar\u2019s wind is thickest close to the star. An open scoop also catches the beam: before the pass it throws you back, after it throws you on.'};
+  const TRAITS={ship:'BURN BETWEEN THE BEATS',pendulum:'RESONANCE \u00b7 WIND ON THE BEAT',sail:'CARRIED BY THE BEAM \u00b7 AFTER THE PASS',trawler:'FEEDS ON THE PULSAR WIND \u00b7 BEST CLOSE IN'};
+  const HOWTO={ship:'Hold the burn \u2014 it escalates, and it heats. Each sweep of the beam pours more heat into a burning reactor. Let go as it passes, or climb out of its plane.',pendulum:'A pendulum pushed in time grows. Hold as the beam crosses you, let go between: every beat you catch winds it further, and letting go spends it.',sail:'The beam pushes everything away from the star. Before the pass it is in your face: keep the sail furled. After it, trim as each beat crosses you.',trawler:'Hold to open the scoop. The pulsar\u2019s wind is thickest close to the star. An open scoop also catches the beam: before the pass it throws you back, after it throws you on.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
   $('vHow').textContent=HOWTO[d.key]||'';
   try{const ch=crewHTML(d.key);$('gCrew').innerHTML=ch;$('gCrew').style.display=ch?'block':'none';
@@ -1668,7 +1669,7 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
 (function(){
   const b=$('btnLeave'); if(!b)return;
   let armedAt=0,resetT=null;
-  function leave(){window.location.href=RETURN_URL;}
+  function leave(){window.location.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);}   // back to where you went in
   function ask(){
     if(phase!=='count'&&phase!=='race'){leave();return;}
     const now=Date.now();
@@ -1755,7 +1756,7 @@ $('btnHand').addEventListener('click',async function(e){
 });
 function bayScars(){try{racers.forEach(function(r){const h=HANDED_MACH&&HANDED_MACH.k===r.def.key;scarMarks(r.mesh,r.def.key,h?HANDED_MACH.cond.s:condFromNow(r.def.key).s,h?{}:asWas(r.def.key));});}catch(e){}}
 setTimeout(bayScars,0);setInterval(function(){if(phase!=='grid')return;showVehicle();bayScars();},20000);   // the crew is working while you look
-$('fieldNote').innerHTML='PSR B1919+21 \u00b7 one turn every 1.3373 s \u00b7 about 1,000 light-years \u00b7 Hewish, Bell et al., Nature, 1968';
+$('fieldNote').innerHTML='PSR B1919+21 \u00b7 one turn every 1.3373 s \u00b7 Hewish, Bell et al., Nature, 1968';
 showVehicle();
 
 // ------------------------------------------------------------ state
@@ -2101,8 +2102,8 @@ function fmtTime(s){
 setTimeout(function(){try{const g0=loadGhost();if(g0){const gs=$('gSub');
   const gm=(VEHICLES.filter(function(v){return v.key===g0.m;})[0]||{}).name||'';
   if(gs)gs.innerHTML+='<br/><span style="opacity:.6;color:#bfe3ff">your line in this universe \u2014 '+fmtTime(g0.t)+(gm?' \u00b7 '+gm:'')+'. it will fly with you.</span>';}}catch(e){}},0);   // after the script has defined your line
-(function(){try{const sl=loadLine();if(sl!==null){
-  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your standing line — '+fmtTime(sl)+'</span>';
+(function(){try{const sl=loadLine();if(sl!==null&&bestElsewhere()){
+  const g=$('gSub');if(g)g.innerHTML+='<br/><span style="opacity:.5">your best here, in any universe — '+fmtTime(sl)+'</span>';
 }}catch(e){}})();
 (function(){try{const g=$('gSub');
   if(g)g.innerHTML+='<br/><span style="opacity:.45">universe '+SEED_HEX+(SEED_WEEKLY?' \u00b7 this week\u2019s':'')+'</span>';
@@ -2427,7 +2428,7 @@ function updateDone(dt){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
-      if(bk0&&!backSet){bk0.href=RETURN_URL;bk0.style.display='inline-block';}}catch(e){}
+      if(bk0&&!backSet){bk0.href=RETURN_URL+'?left='+encodeURIComponent(TRACK_KEY);bk0.style.display='inline-block';}}catch(e){}
     // the universe speaks first, about you. then how long you were in it. no placing: it isn't a race.
     if(splitIdx>=0)splits[SECTIONS[splitIdx].name]=p.fTime-splitMark;
     const T=p.fTime;
@@ -2435,7 +2436,7 @@ function updateDone(dt){
     const mt=function(x){return x>=1e6?(x/1e6).toFixed(1)+' million':tn(x);};
     const turns=Math.round(T/PSR.P);
     resTitle.innerHTML='While you crossed, the first pulsar ever found turned <b>'+turns.toLocaleString('en-GB')+' times</b>.';
-    resSub.innerHTML='<div class="uSay">every beat you heard left it about a thousand years ago. it was first seen in 1967, as a bit of scruff on a chart.</div><div class="uExp">'+fmtTime(T)+' in the beam \u00b7 the lighthouse lets you go.'+'</div>';
+    resSub.innerHTML='<div class="uSay">every beat you heard left it about a thousand years ago. it was first seen in 1967, as a bit of scruff on a chart.</div><div class="uExp">'+fmtTime(T)+' in the beam \u00b7 the beat goes on without you.'+'</div>';
     {const ec=endCond(),nNew=RUNSCARS.length;
      let cl='the clock arrived '+Math.floor(cargo)+'% in phase \u00b7 '+p.def.name+(nNew?' took '+nNew+' scar'+(nNew>1?'s':''):' took no scars');
      if(HANDED_MACH)cl+=' \u00b7 carried by '+(HANDED_MACH.hands+1)+' hands';
@@ -2457,8 +2458,9 @@ function updateDone(dt){
         else if(kept)gl='ahead of your line by '+(had.t-m).toFixed(1)+'s \u00b7 this is your line now';
         else gl=(m-had.t).toFixed(1)+'s behind your line in this universe';
         if(gl)resSub.innerHTML+='<div class="uLine">'+gl+'</div>';}catch(e){}
-      if(sl===null||m<sl){saveLine(m);saveSplits(splits);resSub.innerHTML+='<div class="uLine">a new standing line</div>';}
-      else{resSub.innerHTML+='<div class="uLine">standing line '+fmtTime(sl)+'</div>';}
+      const other=sl!==null&&bestElsewhere();
+      if(sl===null||m<sl){saveLine(m);saveSplits(splits);if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe</div>';}
+      else if(other)resSub.innerHTML+='<div class="uLine">your best here, in any universe: '+fmtTime(sl)+'</div>';
       try{
         // if we are inside the page, tell it directly
         if(window.parent&&window.parent!==window)window.parent.postMessage({moonline:'crossed',track:TRACK_KEY},'*');
