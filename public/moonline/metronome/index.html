@@ -92,7 +92,7 @@ canvas{display:block}
 #results.arrive>#resTitle{animation-delay:.1s}
 #results.arrive>#resSub{animation-delay:1.8s}
 #results.arrive>#fieldNote{animation-delay:2.6s}
-#results.arrive>#btnRelive,#results.arrive>#btnAgain,#results.arrive>#btnBack,#results.arrive>#resFoot{animation-delay:3.2s}
+#results.arrive>#btnRelive,#results.arrive>#doors,#results.arrive>#btnBack,#results.arrive>#resFoot{animation-delay:3.2s}
 @keyframes resIn{from{opacity:0}to{opacity:1}}
 @media (max-width:520px){#resTitle{font-size:16px}}
 /* the ending never runs off the glass: it sits in the middle when it fits, and scrolls when it does not */
@@ -111,7 +111,12 @@ canvas{display:block}
   font-family:inherit;font-size:13px;letter-spacing:.34em;cursor:pointer}
 #btnAgain.beside{white-space:nowrap;padding:12px 30px;letter-spacing:.26em}
 @media (max-width:520px){#btnAgain.beside{padding:12px 20px;letter-spacing:.18em}}
-#btnAgain:active{background:rgba(232,234,238,.14)}
+#btnAgain:active,#btnCrew:active{background:rgba(232,234,238,.14)}
+#doors{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#btnCrew[hidden]{display:none}
+#doors.two{align-items:stretch;padding:0 20px}
+#doors.two>button{flex:1 1 280px;max-width:340px;padding:13px 16px 12px;white-space:normal;background:none;border:1px solid rgba(232,234,238,.4);color:#e8eaee;font-family:inherit;font-size:12px;letter-spacing:.2em;line-height:1.5;cursor:pointer}
+#doors i{display:block;margin-top:5px;font-style:normal;font-size:10px;letter-spacing:.1em;line-height:1.6;color:rgba(232,234,238,.6)}
 #btnClip{display:none;margin:0 auto 10px;background:none;border:none;cursor:pointer;padding:8px 12px;font-family:inherit;font-size:11px;letter-spacing:.34em;color:rgba(214,228,242,.3);text-shadow:0 0 5px rgba(196,222,248,.7),0 0 14px rgba(196,222,248,.38),0 0 30px rgba(196,222,248,.18);filter:blur(.6px);transition:color .9s ease,filter .9s ease,text-shadow .9s ease,letter-spacing .9s ease}
 #btnClip:hover,#btnClip:focus-visible{color:rgba(240,246,252,.92);filter:none;letter-spacing:.3em;text-shadow:0 0 10px rgba(196,222,248,.3);outline:none}
 #results.arrive>#btnClip{animation-delay:3.2s}
@@ -196,6 +201,7 @@ body.clipping #comms,body.clipping #btnComms{display:none!important}
   transition:height 2.2s cubic-bezier(.2,.7,.2,1)}
 #lbT{top:0}#lbB{bottom:0}
 body.cine #lbT,body.cine #lbB{height:10.5vh}
+body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is over: nothing left to press */
 #results{z-index:6}#relLbl{z-index:6}
 /* ---- the bay, refined ---- */
 #gNext{display:none!important}
@@ -224,6 +230,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 }
 #chart{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(340px,46vw);pointer-events:none}
 #chartC{display:block;width:100%;height:56px}
+#lastChart{position:fixed;left:0;right:0;bottom:15vh;width:100%;height:110px;opacity:0;pointer-events:none;z-index:4;transition:opacity 1.6s ease}
 #chartLbl{font-size:8.5px;letter-spacing:.26em;color:rgba(232,234,238,.34);text-align:center;margin-top:3px;text-transform:uppercase}
 @media (max-width:600px){#chart{top:104px;bottom:auto;width:58vw}#announce{top:200px}#btnRestart{right:160px}}
 #hudBeat{font-size:10px;letter-spacing:.2em;color:rgba(200,222,255,.62);margin-left:14px}
@@ -293,6 +300,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
 <div id="relLbl"></div>
 <div id="lineNote"></div>
 <div id="clipPanel"></div>
+<canvas id="lastChart"></canvas>
 <div id="results">
   <div id="resTitle"></div>
   <div id="resSub"></div>
@@ -302,7 +310,7 @@ body.cine #lbT,body.cine #lbB{height:10.5vh}
   <button id="btnPass" type="button">hand the machine on</button>
   <button id="btnClip" type="button">let it travel</button>
   <button id="btnRelive">RELIVE</button>
-  <button id="btnAgain">AGAIN</button>
+  <div id="doors"><button id="btnAgain">AGAIN</button><button id="btnCrew" hidden></button></div>
   <a id="btnBack" href="#">return to the descent &rsaquo;</a>
   <div id="resFoot" class="lbl">edition ii · the voyage</div>
 </div>
@@ -991,9 +999,7 @@ let beamFlash=0,beatPulse=0;
 // gentler still for anyone who has asked their device for less motion
 const SOFT=(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)?0.5:1;
 
-// finish gate
-const gate=new THREE.Mesh(new THREE.TorusGeometry(15,0.35,10,64),matGlow(0xe8eaee,0.9));
-gate.material.fog=false; addWorld(gate,FINISH,0,4);   // out past the lighthouse
+// no finish line is drawn. the engines go out, and the place is the end
 
 // a patch of sky darker than the dark. it is in every sky. nothing here says what it is.
 (function(){
@@ -1423,6 +1429,16 @@ function pulseThump(k){
     nz(now,0.09,'bandpass',2600,900,1.1,g0*0.5,0,0.002);
   }catch(e){}
 }
+// hot metal letting go. each one is a crack with the frame ringing after it, dull because it comes to you through the hull.
+// close together while it is hottest, then further and further apart, then none. no two alike, and no beat to it
+function hullTick(k){if(!actx||!noiseBuf||!fxBus)return;try{
+  const now=actx.currentTime+0.01,big=Math.random()<0.28,b=(big?165:560)*(0.80+0.45*Math.random()),pan=(Math.random()-0.5)*0.7,out=actx.createBiquadFilter(),g0=(big?0.150:0.080)*(0.45+0.55*Math.random())*k;
+  out.type='lowpass';out.frequency.value=big?1000:3000;out.Q.value=0.3;let o2=out;if(actx.createStereoPanner){const pn=actx.createStereoPanner();pn.pan.value=pan;out.connect(pn);o2=pn;}o2.connect(fxBus);
+  [[1,1,big?0.13:0.050],[2.32,0.55,big?0.080:0.034],[4.25,0.32,0.032],[6.63,0.16,0.018]].forEach(function(m){const o=actx.createOscillator(),g=actx.createGain(),f=b*m[0]*(0.97+0.06*Math.random());o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,now);g.gain.linearRampToValueAtTime(g0*m[1],now+0.0012);g.gain.exponentialRampToValueAtTime(0.0001,now+m[2]*(0.8+0.5*Math.random())*2.2);o.connect(g);g.connect(out);o.start(now);o.stop(now+0.5);});
+  const n=actx.createBufferSource(),nf=actx.createBiquadFilter(),ng=actx.createGain();n.buffer=noiseBuf;nf.type='bandpass';nf.frequency.value=big?520:1300;nf.Q.value=0.7;ng.gain.setValueAtTime(g0*4.5,now);ng.gain.exponentialRampToValueAtTime(0.0001,now+0.012);
+  n.connect(nf);nf.connect(ng);ng.connect(out);n.start(now,Math.random());n.stop(now+0.03);
+}catch(e){}}
 function finishTone(){hullThud(58,26,1.3,0.13,0.05);}   // arriving: the drive spools down through the frame
 
 // ------------------------------------------------------------ DOM
@@ -1683,15 +1699,36 @@ $('btnLaunch').addEventListener('click',function(){initAudio();letGo();});
   window.addEventListener('keydown',function(e){if(e.code==='Escape')ask();});
 })();
 // the button says what is true: who will be beside you when you go back
-function againSay(){try{const b=$('btnAgain'),t=(HANDED)?'FLY BESIDE THEM':loadGhost()?'FLY BESIDE WHO YOU WERE':'AGAIN';
+// a clean machine goes straight back out. a hurt one is a choice: fly it as it is, or leave it with the crew.
+function hurtNow(){if(!machLive())return null;const n=machNow(player.def.key,Date.now());return n.scars.reduce(function(a,s){return a+s.w;},0)>=0.05?n:null;}
+function wellHasIt(){return false;}   // nothing came back to fly
+function againSay(){try{const b=$('btnAgain'),c=$('btnCrew'),n=wellHasIt()?null:hurtNow(),k=player&&player.def.key;
+  $('doors').classList.toggle('two',!!n);c.hidden=!n;
+  if(n){b.classList.remove('beside');b.innerHTML='FLY '+player.def.name+' AS IT IS<i>'+(function(){const L=[],W0=function(p){return n.scars.reduce(function(a,s){return a+(!p||s.p===p?s.w:0);},0);};if(0.04*W0('drive')+0.01*W0()>=0.005)L.push('slower');if(W0('wing')>=0.05)L.push('slower to turn');if(W0('nose')>=0.05)L.push('the clock drifts faster');return L.join(' \u00b7 ')||'you would barely feel it';})()+'</i>';
+    c.innerHTML='LEAVE IT WITH THE CREW<i>whole in '+(function(){const h=Math.max(1,Math.round(E2_DAY*(1-n.mend)/3600000));return h+' hour'+(h>1?'s':'');})()+' \u00b7 take another machine</i>';return;}
+  const t=wellHasIt()?'TAKE ANOTHER MACHINE':(HANDED)?'FLY BESIDE THEM':loadGhost()?'FLY BESIDE WHO YOU WERE':'AGAIN';
   b.textContent=t;b.classList.toggle('beside',t!=='AGAIN');}catch(e){}}
+// to the bay, with this one left behind: the next whole machine is standing there. the hurt one is still yours to take, one along.
+function toBay(){
+  try{sessionStorage.setItem('moonline.bay.'+TRACK_KEY,(player&&player.def.key)||VEHICLES[sel].key);}catch(e){}
+  window.location.reload();
+}
+$('btnCrew').addEventListener('click',function(e){e.stopPropagation();toBay();});
 // AGAIN means again: straight back to the countdown, same machine, same universe, your line beside you.
 function againNow(){
+  if(wellHasIt()){toBay();return;}
   try{sessionStorage.setItem('moonline.again.'+TRACK_KEY,(player&&player.def.key)||VEHICLES[sel].key);}catch(e){}
   window.location.reload();
 }
 $('btnAgain').addEventListener('click',function(e){e.stopPropagation();againNow();});
 setTimeout(function(){try{
+  const left=sessionStorage.getItem('moonline.bay.'+TRACK_KEY);sessionStorage.removeItem('moonline.bay.'+TRACK_KEY);
+  if(left&&phase==='grid'&&!WITNESSING&&!sessionStorage.getItem('moonline.again.'+TRACK_KEY)){
+    const n=VEHICLES.length,at=VEHICLES.map(function(v){return v.key;}).indexOf(left);let best=at,bm=-1;
+    for(let j=1;j<n;j++){const i=(at+j)%n,m=machNow(VEHICLES[i].key,Date.now()).mend;if(m>bm+1e-6){bm=m;best=i;}}
+    if(at>=0){sel=best;showVehicle();BAY.slide[sel]=0;}
+    return;
+  }
   const k=sessionStorage.getItem('moonline.again.'+TRACK_KEY);if(!k)return;
   sessionStorage.removeItem('moonline.again.'+TRACK_KEY);
   const i=VEHICLES.map(function(v){return v.key;}).indexOf(k);
@@ -2328,7 +2365,6 @@ function updateRace(dt){
   if(driftGain)driftGain.gain.value=driftK*0.017;
   setEngine(clamp(p.speed/330,0,1)*(1-driftK*0.97),playerBoosting,(sec.name==='THE QUIET'||sec.name==='LGM-1'));
   {const Sa=scarSum();
-   if(actx&&Sa>0.04&&Math.random()<dt*Sa*1.6)blip(2600+Math.random()*2400,0.02+Math.random()*0.03,0.008+Math.min(0.02,Sa*0.02));
    try{if(engOsc&&engOsc.detune)engOsc.detune.value=-Math.min(60,scarSum('drive')*120);}catch(e){}}
   // section announce + quiet hud
   // sector timing: close the book on each section as the line leaves it
@@ -2381,6 +2417,8 @@ function updateRace(dt){
   }
 }
 
+let LASTD=null;
+function beatLeft(){return Math.exp(-Math.max(0,doneT-0.4)/2.5);}
 function updateDone(dt){
   raceT+=dt;doneT+=dt;
   const p=player;
@@ -2389,14 +2427,13 @@ function updateDone(dt){
   p.s+=(p.speed+(p.beamV||0))*dt;
   // THE HAND-OFF. for a breath the camera holds where it was; then it lets go of the machine.
   // the machine goes on into the world at its own speed; the camera drifts slower, and watches it go.
-  if(camS===null){camS=p.s;camGap=0;camV=p.speed;document.body.classList.add('cine');annEl.classList.remove('show');}
-  const relK=(doneT<1.0?0:Math.min(0.065,(doneT-1.0)*0.03));   // it pulls away from us slowly: we watch it go, we don't lose it
+  if(camS===null){const cd=camera.getWorldDirection(new THREE.Vector3()),cq=camera.position;HANDOFF=[cq.x-p.x,cq.y-p.y,cq.z,cq.x+cd.x*80-p.x,cq.y+cd.y*80-p.y,cq.z+cd.z*80];   // the ending starts from where you were watching, so the machine never leaves the glass
+    camS=p.s;camGap=0;camV=p.speed;boostBtn.style.display='none';document.body.classList.add('cine');annEl.classList.remove('show');}
+  const relK=(doneT<1.0?0:Math.min(0.085,(doneT-1.0)*0.03));   // it pulls away from us slowly: we watch it go, we don't lose it
   camGap+=relK*p.speed*dt;camV=p.speed*(1-relK);   // the gap only ever opens: if the machine slows, so do we
   camS=p.s-camGap;
-  // the hull ticks as it cools
-  if(actx&&p.def.key==='ship'&&doneT>1.3&&doneT<28){coolT-=dt;
-    if(coolT<=0){blip(2500+Math.random()*3000,0.03+Math.random()*0.05,0.01+Math.random()*0.02);
-      coolT=0.12+(doneT-1.3)*0.1+Math.random()*(0.25+doneT*0.06);}}
+  // it cools: a handful of cracks, and then it is quiet
+  if(actx&&p.def.key==='ship'&&doneT>1.6&&doneT<17){coolT-=dt;if(coolT<=0){if(doneT>1.7)hullTick(Math.max(0.35,1-doneT/22));coolT=(0.35+Math.max(0,doneT-1.6)*0.17)*(0.35+1.9*Math.random()*Math.random()+0.6*Math.random());}}
   p.mesh.rotation.z*=0.95;p.mesh.rotation.x*=0.95;
   p.inv=0;p.mesh.visible=true;   // a hit's blink must not freeze the machine invisible over the line
   for(let i=0;i<racers.length;i++)if(racers[i]!==p)updateRival(racers[i],dt);
@@ -2408,9 +2445,10 @@ function updateDone(dt){
   const ak=clamp((doneT-0.2)/2.2,0,1),ae=ak*ak*(3-2*ak);   // the eye finds the machine before the body moves
   const cz=-(p.s-camS),side=(p.x>=0?1:-1),sway=0.2*ce;
   const lookY=lerp(1,20,Math.min(1,doneT*0.25));
-  camera.position.set(lerp(p.x*0.4,p.x*0.6+side*(camera.aspect<0.8?4.5:12.5),ce)+fbm(t*0.21,7)*sway,
-    lerp(4.6+p.y*0.4,1.4+p.y*0.6,ce)+fbm(t*0.17,8)*sway,lerp(16,cz*0.62+11,ce));   // alongside it first; then it pulls away from us
-  camera.lookAt(lerp(p.x*0.4,p.x,ae),lerp(lookY,p.y+0.9+lookY*0.06,ae),lerp(-400,cz-22,ae));
+  const H=HANDOFF;
+  camera.position.set(lerp(p.x+H[0],p.x-clamp(p.x*0.4,-6,6)+side*(camera.aspect<0.8?4.5:12.5),ce)+fbm(t*0.21,7)*sway,
+    lerp(p.y+H[1],p.y+1.4-clamp(p.y*0.4,-5,5),ce)+fbm(t*0.17,8)*sway,lerp(H[2],cz*0.62+11,ce));   // alongside it first; then it pulls away from us
+  camera.lookAt(lerp(p.x+H[3],p.x,ae),lerp(p.y+H[4],p.y+0.9+lookY*0.06,ae),lerp(H[5],cz-22,ae));
   camera.fov=lerp(camera.fov,lerp(60,42,ce),dt*1.5);camera.updateProjectionMatrix();
   // the engine is off. its hum decays below and is not re-lit.
   lightLevel+=(0.32-lightLevel)*Math.min(1,dt);
@@ -2424,7 +2462,10 @@ function updateDone(dt){
   if(actx){engGain.gain.value*=(1-Math.min(1,dt*1.4));windGain.gain.value*=(1-Math.min(1,dt*1.4));
     if(driftGain)driftGain.gain.value*=(1-Math.min(1,dt*1.2));}
   hudEl.style.opacity=String(Math.max(0,1-doneT*0.8));
-  if(!resShown&&doneT>5.4){
+  // the beat gets fainter behind you. the words come where the next one would have been
+  const b9=beamOn(t,p.s,p.x,p.y),on9=(LASTD!==null&&LASTD<0&&b9.d>=0&&b9.d-LASTD<1);LASTD=b9.d;
+  if(on9&&!WITNESSING){const q=beatLeft();if(q>0.02)pulseThump(b9.str*(0.25+0.75*b9.on)*1.6*q);}
+  if(!resShown&&((doneT>9.4&&on9)||doneT>11.4)){
     resShown=true;
     try{$('btnLeave').style.display='none';$('btnRestart').style.display='none';}catch(e){}
     try{const bk0=$('btnBack');
@@ -2442,10 +2483,8 @@ function updateDone(dt){
      if(HANDED_MACH)cl+=' \u00b7 carried by '+(HANDED_MACH.hands+1)+' hands';
      resSub.innerHTML+='<div class="uCond">'+cl+'</div>';
      if(!HANDED_MACH&&!REPLAY&&!COND_LOCKED){
-       if(ec.s.length&&(nNew||!COND.s.length)){saveMach(p.def.key,{v:1,landed:Date.now(),scars:ec.s.map(function(s){return kept(s[0],s[1]/100);})});
-         resSub.innerHTML+='<div class="uLine">the crew has it now \u00b7 whole in 24 hours</div>';}
-       else if(ec.s.length){const mn=machNow(p.def.key,Date.now()),lh=Math.max(1,Math.round(E2_DAY*(1-mn.mend)/3600000));   /*CREWBACK*/ // back clean: the crew picks up where it stopped
-         resSub.innerHTML+='<div class="uLine">the crew has it back \u00b7 whole in '+lh+' hour'+(lh>1?'s':'')+'</div>';}
+       if(ec.s.length&&(nNew||!COND.s.length)){saveMach(p.def.key,{v:1,landed:Date.now(),scars:ec.s.map(function(s){return kept(s[0],s[1]/100);})});}
+       else if(ec.s.length){}   /*CREWBACK*/ // back clean: the crew picks up where it stopped
        else saveMach(p.def.key,null);}}
     (function(){const m=p.fTime;const sl=loadLine();
       try{$('btnClip').style.display='inline-block';}catch(e){}
@@ -2997,7 +3036,7 @@ function clipFrame(){
     if(phase==='race'&&seg&&simTick>=seg[1]){CLIP.segI++;if(CLIP.segI<job.picks.length)clipSeek(job.picks[CLIP.segI][0]);}
     if(phase==='done'){
       const h=1280*0.105*Math.min(1,doneT/2.2);c.fillStyle='#000';c.fillRect(0,0,720,h);c.fillRect(0,1280-h,720,h);
-      if(doneT>4.6){CLIP.stage='cards';CLIP.c0=now;}
+      if(doneT>8.6){CLIP.stage='cards';CLIP.c0=now;}
     }
   }
   if(CLIP.stage==='cards'){
@@ -3057,7 +3096,7 @@ async function clipDone(){
     $('clipNo').addEventListener('click',function(e){e.stopPropagation();clipCancel();});
   },80);
 })();
-let camS=null,camV=0,camGap=0,coolT=0;   // where the camera stands after the hand-off, and how fast it still drifts
+let camS=null,HANDOFF=null,camV=0,camGap=0,coolT=0;   // where the camera stands after the hand-off, and how fast it still drifts
 let simAcc=0;
 function tick(){
   window.requestAnimationFrame(tick);
@@ -3137,7 +3176,7 @@ function tick(){
   }else renderer.render(scene,camera);
   if(shook)camera.quaternion.copy(_shQ);
   if(phase==='grid')renderPreview();
-  if(phase==='race'||phase==='done'||phase==='count')drawChart(dt);
+  if(phase==='race'||phase==='done'||phase==='count')drawChart(dt);drawLast(dt);
   if(CLIP&&CLIP.ctx&&(CLIP.stage==='film'||CLIP.stage==='cards'))clipFrame();
   if(lead){
     scene.position.z=0;
@@ -3170,6 +3209,23 @@ function drawChart(dt){
     if(x<W-2){g.strokeStyle='rgba(217,187,120,'+(0.25+0.45*bo.str).toFixed(2)+')';g.lineWidth=1.5;
       g.beginPath();g.moveTo(x,base-10);g.lineTo(x,base+6);g.stroke();}
   }
+}
+// the last of the chart: the whole width of the dark, and the pen still running. each beat is a little nearer the noise,
+// until there is only noise. that is how it was found: a bit of scruff.
+const LC={n:1000,buf:null,c:null,g:null,acc:0,z:0,head:0,on:false};
+function drawLast(dt){
+  if(phase!=='done'){if(LC.on){LC.on=false;LC.buf=null;if(LC.c)LC.c.style.opacity='0';}return;}
+  if(!player)return;if(!LC.c){LC.c=$('lastChart');if(!LC.c||!LC.c.getContext)return;LC.g=LC.c.getContext('2d');}
+  const r=Math.min(2,window.devicePixelRatio||1),W=Math.round(window.innerWidth*r),H=Math.round(110*r);if(LC.c.width!==W||LC.c.height!==H){LC.c.width=W;LC.c.height=H;}
+  if(!LC.buf){LC.buf=new Float32Array(LC.n);for(let i=0;i<CH.buf.length;i++)LC.buf[LC.n-CH.buf.length+i]=CH.buf[(CH.head+i)%CH.buf.length];for(let i=0;i<LC.n-CH.buf.length;i++){LC.z=LC.z*0.55+(Math.random()-0.5)*0.9;LC.buf[i]=LC.z*0.045;}LC.head=0;LC.on=true;}
+  const bo=beamOn(t,player.s,player.x,player.y);LC.acc+=Math.min(dt,0.1);
+  while(LC.acc>=0.02){LC.acc-=0.02;LC.z=LC.z*0.55+(Math.random()-0.5)*0.9;LC.buf[LC.head]=Math.sqrt(bo.on)*(0.35+0.65*bo.str)*beatLeft()+LC.z*0.050;LC.head=(LC.head+1)%LC.n;}
+  const g=LC.g,base=H*0.80,sx=3.0*r*Math.max(0.55,Math.min(1,window.innerWidth/1280)),pen=W*0.72;g.clearRect(0,0,W,H);
+  g.strokeStyle='rgba(232,234,238,.07)';g.lineWidth=r;g.beginPath();g.moveTo(0,base);g.lineTo(W,base);g.stroke();
+  g.strokeStyle='rgba(232,234,238,.80)';g.lineWidth=1.5*r;g.lineJoin='round';g.beginPath();let f=true;
+  for(let k=0;k<LC.n;k++){const x=pen-k*sx;if(x<-4)break;const y=base-LC.buf[(LC.head-1-k+LC.n*2)%LC.n]*H*0.95;if(f){g.moveTo(x,y);f=false;}else g.lineTo(x,y);}
+  g.stroke();g.fillStyle='rgba(232,234,238,.95)';g.beginPath();g.arc(pen,base-LC.buf[(LC.head-1+LC.n)%LC.n]*H*0.95,2.4*r,0,7);g.fill();
+  LC.c.style.opacity=resShown?'0.16':(doneT>0.5?'0.95':'0');
 }
 // ---------------- speed, as it is seen ----------------
 function updateSpeedFeel(dt){

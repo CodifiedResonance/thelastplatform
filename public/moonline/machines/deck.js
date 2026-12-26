@@ -172,13 +172,35 @@ function sunny(scene,o){
         gl_FragColor.a=clamp(disc+max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))*(1.0-disc)*0.6,0.0,1.0);}`}));
   m.frustumCulled=false;m.renderOrder=-5;scene.add(m);return m;
 }
-let S=null,O=null;
+let S=null,O=null,LIMB=null;
+// ---- the way out. the star goes down behind the world, and what is left is the edge of it, burning, with the sky coming off.
+// True: KELT-9 b is losing its hydrogen for good, and the hydrogen is lit: it was found by its red light. Tuned: that an eye could see it.
+const W2={uDip:{value:0.05},uOn:{value:0},uAz:{value:new THREE.Vector2(0,-1)}};
+function limb(scene){
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const iv={value:new THREE.Matrix4()},pv=new THREE.Matrix4();
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:Object.assign({uIV:iv,uT:U.uT},W2),transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,extensions:{derivatives:true},
+    vertexShader:'uniform mat4 uIV;varying vec3 vD;void main(){vec4 a=uIV*vec4(position.xy,-1.0,1.0),b=uIV*vec4(position.xy,1.0,1.0);vD=b.xyz/b.w-a.xyz/a.w;gl_Position=vec4(position.xy,0.99999,1.0);}',
+    fragmentShader:NOISE+`uniform float uT,uDip,uOn;uniform vec2 uAz;varying vec3 vD;
+    void main(){vec3 d=normalize(vD);float px=max(0.0004,length(fwidth(d)));vec2 h=normalize(d.xz+vec2(1e-5));float a=atan(h.x*uAz.y-h.y*uAz.x,dot(h,uAz));
+      float el=asin(clamp(d.y,-1.0,1.0))+uDip;float up=max(0.0,el),in0=smoothstep(-px,px,el);float I=exp(-a*a*3.4),J=exp(-a*a*0.62);
+      float w=0.0021+px*0.8;vec3 c=mix(vec3(1.0,0.22,0.055),vec3(0.95,0.98,1.12),I*I)*exp(-el*el/(w*w))*(0.05+2.6*I)*(0.35+0.65*in0);      // the edge: the star, bent through the last of the air
+      c+=in0*(vec3(1.0,0.30,0.11)*exp(-up*44.0)*(0.05+0.62*I)+vec3(0.80,0.10,0.085)*exp(-up*12.0)*(0.018+0.17*J));
+      // and the sky, leaving. it goes up in threads, it leans as it goes, and it does not come back
+      float a2=a*(1.0-0.34*smoothstep(0.0,0.8,up))+0.05*sin(up*5.0-uT*0.11);float v=up*2.6-uT*0.085;
+      float f1=n2(vec2(a2*7.0+3.0,v)),f2=n2(vec2(a2*23.0+f1*2.6,v*1.5+7.0)),f3=n2(vec2(a2*66.0+f2*2.0,v*2.1+f1));
+      float s=smoothstep(0.40,0.92,f1*0.46+f2*0.34+f3*0.20);float tall=exp(-up*mix(3.4,1.9,f1));
+      c+=in0*s*tall*(1.0-exp(-up*20.0))*(0.03+0.97*J)*mix(vec3(0.68,0.090,0.120),vec3(0.30,0.105,0.30),smoothstep(0.05,0.75,up))*0.44;
+      float dn=1.0-in0;vec3 g=vec3(0.0085,0.0030,0.0026)+vec3(0.060,0.012,0.005)*exp(el*14.0)*J;c+=dn*g*step(el,0.0);
+      gl_FragColor=vec4(c,1.0);
+      #include <tonemapping_fragment>
+      gl_FragColor=vec4(gl_FragColor.rgb*uOn,uOn*max(dn,clamp(max(gl_FragColor.r,gl_FragColor.g)*0.9,0.0,1.0)));}`}));
+  m.frustumCulled=false;m.renderOrder=-7;m.visible=false;m.onBeforeRender=function(r,s,cam){pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);iv.value.copy(pv).invert();};scene.add(m);return m;}
 // if a machine cannot keep up, the sky gives way before the flying does: first the thin sheet, then the smaller heaps, then the close grain
 const GOV={t:0,n:0,sum:0,lv:0};
 function govern(){const n=performance.now(),d=n-GOV.t;GOV.t=n;if(d<=0||d>250)return;GOV.sum+=d;if(++GOV.n<75)return;const a=GOV.sum/GOV.n;GOV.n=0;GOV.sum=0;
   if(a>21.5&&GOV.lv<3){GOV.lv++;if(GOV.lv===1)D.Z[0].visible=false;if(GOV.lv===2)U.uFew.value=1;if(GOV.lv===3)U.uFine.value=0;GOV.n=-60;}}
 const LOOK=[   // where along the crossing, how high it stands, how deep it is cut, how far it is torn, how hot the deep
-  [0,-96,230,0.02,0.62],[3400,-96,230,0.02,0.62],[4400,-92,280,0.00,0.70],[8000,-92,280,0.02,0.84],[9200,-94,265,0.09,1.12],[13000,-94,265,0.11,1.22],[14200,-98,300,0.20,1.62],[17400,-98,300,0.19,1.55],[18600,-84,310,0.06,1.12],[22000,-84,310,0.06,1.00],[23200,-110,270,0.05,0.62],[28500,-470,240,0.05,0.45]];
+  [0,-96,230,0.02,0.62],[3400,-96,230,0.02,0.62],[4400,-92,280,0.00,0.70],[8000,-92,280,0.02,0.84],[9200,-94,265,0.09,1.12],[13000,-94,265,0.11,1.22],[14200,-98,300,0.20,1.62],[17400,-98,300,0.19,1.55],[18600,-84,310,0.06,1.12],[22000,-84,310,0.06,1.00],[23200,-110,270,0.05,0.62],[25950,-150,262,0.05,0.44],[27100,-520,240,0.05,0.30],[29000,-1900,230,0.05,0.20],[33000,-4200,230,0.05,0.14]];
 function look(s){let i=0;while(i<LOOK.length-2&&s>LOOK[i+1][0])i++;const a=LOOK[i],b=LOOK[i+1];let k=Math.max(0,Math.min(1,(s-a[0])/(b[0]-a[0])));k=k*k*(3-2*k);return a.map(function(v,j){return v+(b[j]-v)*k;});}
 window.MOONDECK={
   begin:function(o){O=o;if(o.pal)for(const k in o.pal)U[k].value.fromArray(o.pal[k]);   // scene, surface, star, halo, galaxy, light(), glare(), busy()
@@ -186,7 +208,7 @@ window.MOONDECK={
     if(!o.renderer.capabilities.maxVertexTextures)return;
     Promise.all([tex('deck-a'),tex('deck-b'),tex('iron-a'),tex('iron-b'),tex('iron-m')]).then(function(r){U.tA.value=r[0];U.tB.value=r[1];
       const go=function(){if(o.busy()){setTimeout(go,300);return;}
-        try{D=build(o.scene,r.slice(2));o.surface.visible=false;if(o.halo){S=sunny(o.scene,o);o.star.visible=false;o.halo.visible=false;}(o.behind||[]).forEach(function(m){m.renderOrder=-8;});(o.motes||[]).forEach(function(m){m.blending=THREE.AdditiveBlending;});   // grains catch the light; they do not blot it out
+        try{D=build(o.scene,r.slice(2));o.surface.visible=false;if(o.halo){S=sunny(o.scene,o);if(o.finish)LIMB=limb(o.scene);o.star.visible=false;o.halo.visible=false;}(o.behind||[]).forEach(function(m){m.renderOrder=-8;});(o.motes||[]).forEach(function(m){m.blending=THREE.AdditiveBlending;});   // grains catch the light; they do not blot it out
           window.MOONDECK.ready=true;}
         catch(e){try{console.warn('deck',e);}catch(_){}}};go();
     }).catch(function(e){try{console.warn('deck',e);}catch(_){}});},
@@ -199,6 +221,8 @@ window.MOONDECK={
     for(let i=0;i<D.R.length;i++){const u=D.R[i].material.uniforms,c=u.uC.value,q=c*2,x=Math.round(cx/q)*q,y=Math.round(cs/q)*q,h=c*C/2;
       u.uO.value.set(x,y);if(box)u.uIn.value.set(box[0]+0.5,box[1]-0.5,box[2]+0.5,box[3]-0.5);box=[x-h,x+h,y-h,y+h];}
     D.Z.forEach(function(m){m.material.uniforms.uO.value.set(cx,cs);});
+    if(LIMB){const k=Math.max(0,Math.min(1,(s-O.finish+500)/1100));W2.uOn.value=k*k*(3-2*k);LIMB.visible=k>0;const hh=Math.max(1,cam.position.y-L[1]);W2.uDip.value=Math.sqrt(2*hh/105000);
+      W2.uAz.value.set(O.star.position.x-cam.position.x,O.star.position.z-cam.position.z).normalize();}
     if(S){S.position.copy(O.star.position);S.scale.setScalar(560*O.star.scale.x);}}
 };
 })();
