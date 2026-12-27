@@ -175,6 +175,7 @@ body.clipping #comms,body.clipping #btnComms{display:none!important}
   justify-content:center;border:1px solid rgba(232,234,238,.35);border-radius:50%;font-size:11px;
   letter-spacing:.24em;color:rgba(232,234,238,.85);background:rgba(255,255,255,.04);z-index:5}
 #boostBtn.hot{background:rgba(232,234,238,.16)}
+#boostBtn,#boostBtn *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent;outline:none}
 /* ---- the bay: one machine at a time, each in its own air ---- */
 .bayTint{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:0}
 #bay-ship{background:radial-gradient(ellipse 70% 55% at 50% 60%,rgba(255,112,40,.22),rgba(255,70,20,.06) 55%,transparent 78%)}
@@ -300,7 +301,7 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 <button id="btnLeave" type="button" aria-label="Leave the crossing">leave</button>
 <div id="stick"><i></i></div>
 <div id="touchHint"></div>
-<div id="boostBtn">BOOST</div>
+<div id="boostBtn" draggable="false">BOOST</div>
 
 <link rel="preload" as="fetch" crossorigin href="../machines/ship.bin?v=3">
 <link rel="preload" as="image" crossorigin href="../machines/ship-color.webp?v=3" media="(pointer: fine)">
@@ -313,7 +314,7 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 <link rel="preload" as="image" crossorigin href="../machines/ship-glow-1k.webp?v=3" media="(pointer: coarse)">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../machines/gentle.js?v=1"></script>
-<script src="../machines/machines.js?v=7"></script>
+<script src="../machines/machines.js?v=9"></script>
 <script src="../machines/sky.js?v=11"></script>
 <script src="../machines/atoms.js?v=1"></script>
 <script>/*GAME*/
@@ -483,7 +484,8 @@ try{
 }catch(e){}
 let backSet=false;
 const TRACK_KEY='crossing';
-const WORLD_REV='r2',OLD_REV='r1';let RULES=2;   // 1: the open as it was, for lines flown before it was put right. 2: now
+const WORLD_REV='r3',MID_REV='r2',OLD_REV='r1';let RULES=3;   // 1: the open as it was, for lines flown before it was put right. 2: before PENDULUM's long wind. 3: now
+function rulesOf(r){return r===WORLD_REV?3:(r===MID_REV?2:(r===OLD_REV?1:0));}
 // WORLD_REV:   // bump when this world's physics changes: older lines then say so instead of pretending   // sovereign-local: the standing line lives on this device alone
 function loadLine(){try{const v=window.localStorage.getItem('moonline.line.'+TRACK_KEY);return v?parseFloat(v):null;}catch(e){return null;}}
 function saveLine(v){try{window.localStorage.setItem('moonline.line.'+TRACK_KEY,String(v)+'|'+SEED_HEX);}catch(e){}}
@@ -1317,7 +1319,7 @@ function bodyDetail(k,n,boost,q){
   const now=actx.currentTime;
   if(k==='pendulum'){
     if(bodyNext.tick<now-1)bodyNext.tick=now;
-    if(now>=bodyNext.tick){bodyNext.tick=now+(boost?0.25:0.5);
+    if(now>=bodyNext.tick){bodyNext.tick=now+(boost?0.25:0.5)*(1+2.2*((player&&player.wg)||0));
       try{nz(now,0.035,'lowpass',1300,500,0.7,0.022*q*(0.6+n*0.6),0,0.002);}catch(e){}}
   }else if(k==='sail'){
     if(bodyNext.creak<now-6)bodyNext.creak=now+1+Math.random()*2;
@@ -1490,7 +1492,10 @@ window.addEventListener('pointermove',function(e){
 function joyEnd(e){if(e.pointerId===joyId){joyId=null;joyX=0;joyY=0;try{$('stick').style.display='none';}catch(err){}}}
 window.addEventListener('pointerup',joyEnd);
 window.addEventListener('pointercancel',joyEnd);
-boostBtn.addEventListener('pointerdown',function(e){e.preventDefault();initAudio();touchBoost=true;boostBtn.classList.add('hot');});
+boostBtn.addEventListener('pointerdown',function(e){e.preventDefault();try{boostBtn.setPointerCapture(e.pointerId);}catch(err){}initAudio();touchBoost=true;boostBtn.classList.add('hot');});
+// a phone will try to lift, select or magnify whatever a finger rests on, and drag a faint copy of it about. not this.
+['touchstart','touchmove','touchend','dragstart','selectstart','contextmenu'].forEach(function(n){boostBtn.addEventListener(n,function(e){if(e.cancelable)e.preventDefault();},{passive:false});});
+boostBtn.addEventListener('lostpointercapture',function(){touchBoost=false;boostBtn.classList.remove('hot');});
 boostBtn.addEventListener('pointerup',function(){touchBoost=false;boostBtn.classList.remove('hot');});
 boostBtn.addEventListener('pointercancel',function(){touchBoost=false;boostBtn.classList.remove('hot');});
 function inputDirLive(){
@@ -1639,7 +1644,7 @@ function showVehicle(){
     trawler:'PATIENT \u00b7 FIELD-FED \u00b7 KING OF THE BELT'};
   const HOWTO={
     ship:'Hold the burn — it escalates the longer you commit, and tapping earns nothing. It heats. Cut close to rock to cool it.',
-    pendulum:'Hold to wind where time runs heavy, and winding costs you speed now. Let go and it spends what the slow places gave it.',
+    pendulum:'Hold to wind where time runs heavy. The longer you hold, the slower you go, almost to nothing. Let go and it all comes back at once.',
     sail:'Hold to trim. She fills when you steer toward the light and luffs when you turn away, and a trimmed sail will not let you turn hard.',
     trawler:'Hold to open the scoop. It gorges in the mess and drags in the empty. The obvious line is not its fastest line.'};
   $('vTraits').textContent=TRAITS[d.key]||'';
@@ -1762,7 +1767,7 @@ $('btnClip').addEventListener('click',function(e){
   e.stopPropagation();
   try{
     const n=(inpBuf.length/3)|0,sayEl=resSub.querySelector('.uSay');
-    const job={w:TRACK_KEY,r:WORLD_REV,s:SEED_HEX,k:player.def.key,d:encodeHands(inpBuf),n:n,picks:clipPicks(n),
+    const job={c:CARRIED.s,w:TRACK_KEY,r:WORLD_REV,s:SEED_HEX,k:player.def.key,d:encodeHands(inpBuf),n:n,picks:clipPicks(n),
       uni:resTitle.innerText,say:sayEl?sayEl.innerText:''};
     sessionStorage.setItem('moonline.clip',JSON.stringify(job));
     window.location.hash='clip';window.location.reload();
@@ -1867,7 +1872,7 @@ function confirmPick(){
     r.weavePhase=rand(0,6.28);r.nextBoost=rand(8,16);
     if(r.nerve!==undefined)r.nerve=rand(0,1);
   }
-  RUNSCARS=[];CARRIED=REPLAY?{s:[],rel:100}:carriedNow(player.def.key);
+  RUNSCARS=[];CARRIED=REPLAY?{s:(CLIP&&CLIP.job.c)||[],rel:100}:carriedNow(player.def.key);   // a film leaves with the damage you left with
   if(machLive()&&CARRIED.s.length){saveMach(player.def.key,Object.assign({v:1,landed:Date.now(),m0:CARRIED.m0,scars:CARRIED.s},CARRIED.d?{d:CARRIED.d}:{}));   // out of the hangar: the crew's unfinished work waits for it
     annEl.textContent='released at '+CARRIED.rel+'%'+(CARRIED.d?' built':'')+', at the pilot\u2019s request';annEl.classList.add('show');annT=0;}
   if(!WITNESSING)showScars(player.mesh,player.def.key,CARRIED.s);
@@ -1893,7 +1898,7 @@ function placeRacers(viewS,dt){
     r.mesh.position.set(r.x,r.y,-(r.s-viewS));
     const n=clamp(r.speed/r.def.top,0,1);
     const dsec=sectionAt(r.s);
-    if(r.mesh.userData.anim)r.mesh.userData.anim(dt,{n:n,speed:r.speed,boost:(r===player?(playerBoosting):(r.boostT>0)),den:(dsec.den!==undefined?dsec.den:0.5)});
+    if(r.mesh.userData.anim)r.mesh.userData.anim(dt,{n:n,wind:(phase==='race'&&r.wg)||0,run:(phase==='race'&&r.ex)||0,speed:r.speed,boost:(r===player?(playerBoosting):(r.boostT>0)),den:(dsec.den!==undefined?dsec.den:0.5)});
     if(r===player&&phase==='done'){            // over the line, the engines shut down
       const ek=clamp(1-doneT/1.4,0,1);
       r.mesh.traverse(function(o){if(o.userData&&o.userData.flame){o.visible=ek>0.03;if(o.material)o.material.opacity*=ek;o.scale.y*=0.4+0.6*ek;}});
@@ -2147,6 +2152,26 @@ function renderResultsList(){
   resList.innerHTML=html;
 }
 
+// PENDULUM, WOUND. the longer you hold, the more of your own motion goes into the spring: slower, and slower, until you all but
+// stand still. let go and it comes back at once, with whatever the place itself wound in. the giving back is true: a spring returns
+// a little less than it was given. how fast it does it is tuned. hold past full and it can take no more: the time is simply gone.
+const WIND_T=2.8,WIND_FULL=1.9,WIND_PLACE=1.0,RUN_MAX=1.25;   // seconds to the bottom; the most it takes from you, in seconds of flying; what the place can add; how far past its own best it runs
+function escapement(p,want,dt){
+  if(p.wv===undefined){p.wv=1;p.wT=0;p.own=0;p.ex=0;p.wg=0;p.pS=p.speed;}
+  if(p.speed<p.pS*0.8){p.own*=0.45;p.bank*=0.45;}   // struck: the spring slips, and half of it is lost
+  if(want){
+    p.wT+=dt;p.ex=0;const u=clamp(p.wT/WIND_T,0,1);p.wg=u*u*(3-2*u);
+    p.wv=1-0.955*p.wg;p.own=Math.min(WIND_FULL,p.own+(1-p.wv)*dt*0.92);
+  }else{
+    p.wT=0;p.wg=Math.max(0,p.wg-dt*5);p.wv=1;
+    const held=p.own+p.bank/100*WIND_PLACE;
+    if(held>0.004){p.ex=Math.min(RUN_MAX,held/0.95);const k=1-Math.min(1,p.ex*dt/held);p.own*=k;p.bank*=k;playerBoosting=p.ex>0.06;if(p.heatAdd!==undefined&&playerBoosting)p.heatAdd=3;}
+    else{p.ex=0;p.own=0;p.bank=0;}
+  }
+  p.charge=100*Math.min(1,(p.own+p.bank/100*WIND_PLACE)/(WIND_FULL+WIND_PLACE*0.55));
+  return want?p.wv:1+p.ex;
+}
+
 function updateRace(dt){
   raceT+=dt;
   tickIn=readHands();simTick++;
@@ -2213,7 +2238,7 @@ function updateRace(dt){
       p.bank=clamp(p.bank+(heavy*30-3.2)*dt,0,100);
       thrustMul=0.96;
       p.steerMul=0.62;
-    }else if(p.bank>0){
+    }else if(p.bank>0&&RULES<3){
       const spend=Math.min(p.bank,34*dt);
       p.bank-=spend; playerBoosting=true;
       thrustMul=1+0.5*(spend/Math.max(1e-6,34*dt));
@@ -2221,14 +2246,17 @@ function updateRace(dt){
     p.charge=p.bank;
   }
   thrustMul=clamp(thrustMul,0.8,1.34);   // every machine answers to the same ceiling
+  if(VK==='pendulum'&&RULES>2)thrustMul=escapement(p,want,dt);   // but one, for a breath, when it is let go
   boostMeter=p.charge;
   if(p.speed>peakSpd)peakSpd=p.speed;
   cleanRun+=dt; if(cleanRun>bestClean)bestClean=cleanRun;
   // speed
   const cap=p.def.top*thrustMul;
   const pAcc=p.def.accel*mediumMul(p.def,sectionAt(p.s));
-  if(p.speed<cap)p.speed=Math.min(cap,p.speed+pAcc*(playerBoosting?2:1)*dt);
+  if(p.ex>0&&p.speed<cap)p.speed+=(cap-p.speed)*Math.min(1,dt*5);
+  else if(p.speed<cap)p.speed=Math.min(cap,p.speed+pAcc*(playerBoosting?2:1)*dt);
   else p.speed+=(cap-p.speed)*Math.min(1,dt*3);
+  if(p.wv!==undefined)p.pS=p.speed;
   // THE OPEN: space continues. the race is a line through it.
   // drift from the line and you still travel — the race just recedes.
   const rOff=Math.sqrt(p.x*p.x+(p.y-1.5)*(p.y-1.5));
@@ -2282,11 +2310,12 @@ function updateRace(dt){
   for(let i=0;i<racers.length;i++)if(racers[i]!==p)updateRival(racers[i],dt);
   // spawn
   const secAhead=sectionAt(p.s+420);
-  astAcc+=secAhead.ast*dt;
+  const sdt=(VK==='pendulum'&&RULES>2)?dt*Math.min(1,p.speed/p.def.top):dt;   // stand still and the sky does not pile up in front of you
+  astAcc+=secAhead.ast*sdt;
   while(astAcc>=1){astAcc-=1;spawnAst(p.s,p.y,secAhead.name);}
-  metAcc+=secAhead.met*dt;
+  metAcc+=secAhead.met*sdt;
   while(metAcc>=1){metAcc-=1;spawnMet(p.s);}
-  if(secAhead.name==='THE BELT'&&RNG()<dt*0.42)spawnWall(p.s,p.y);
+  if(secAhead.name==='THE BELT'&&RNG()<sdt*0.42)spawnWall(p.s,p.y);
   updateHazards(dt,p.s);
   p.nearK=clamp(nearAcc,0,1.5); nearAcc=0;    // mass, close by. every machine reads it differently.
   updateVisitor(dt,p);
@@ -2309,7 +2338,7 @@ function updateRace(dt){
   // the camera has mass: it falls back when you surge, lurches when you're struck
   const accNow=(p.speed-camLastSpd)/Math.max(dt,1e-4); camLastSpd=p.speed;
   camAccS+=(clamp(accNow,-400,400)-camAccS)*Math.min(1,dt*5);
-  const camTarget=clamp(camAccS*0.006,-1.2,2.4)+(playerBoosting?1.4:0);
+  const camTarget=clamp(camAccS*0.006,-1.2,2.4)+(playerBoosting?1.4:0)+(p.ex||0)*3.4-(p.wg||0)*2.2;
   camBackV+=((camTarget-camBack)*16-camBackV*7)*dt;
   camBack+=camBackV*dt;
   const camR=16+camBack*(1-driftK);
@@ -2395,6 +2424,7 @@ function updateRace(dt){
 function updateDone(dt){
   raceT+=dt;doneT+=dt;
   const p=player;
+  if(p.wv!==undefined&&doneT<1.6){const v=clamp(p.speed,p.def.top*0.8,p.def.top*1.34);p.speed+=(v-p.speed)*Math.min(1,dt*2.6);}   // over the line, wound or running, the spring runs out
   // engines off in vacuum: nothing slows you. you coast, and the Moon is still a long way off.
   p.s+=p.speed*dt;
   // THE HAND-OFF. for a breath the camera holds where it was; then it lets go of the machine.
@@ -2823,13 +2853,13 @@ let HANDED=null,WITNESSING=false;
     if(!L||L.v!==LINE_VER||!L.d){fail('a line was handed to you, but it could not be read.');return;}
     if(L.w!==TRACK_KEY){fail('that line was crossed in another world.');return;}
     if(L.s!==SEED_HEX){window.location.replace(window.location.pathname+'?seed='+L.s+window.location.hash);return;}
-    if(L.r!==WORLD_REV&&L.r!==OLD_REV){fail('a line was handed to you \u2014 but it was crossed in an older version of this world, and cannot be re-run here.');return;}
+    if(!rulesOf(L.r)){fail('a line was handed to you \u2014 but it was crossed in an older version of this world, and cannot be re-run here.');return;}
     const hands=decodeHands(L.d);
     const kIdx=VEHICLES.map(function(v){return v.key;}).indexOf(L.k);
     if(kIdx<0||phase!=='grid'){fail('a line was handed to you, but it could not be re-run.');return;}
     note('witnessing the line \u2014 re-running it here from nothing');
     REPLAY={at:function(i){return hands[Math.min(i,hands.length-1)]||{x:0,y:0,b:false};}};
-    WITNESSING=true;RULES=(L.r===OLD_REV)?1:2;   /* flown under the old rules, re-run under them */ 
+    WITNESSING=true;RULES=rulesOf(L.r);   /* flown under the old rules, re-run under them */ 
     sel=kIdx;confirmPick();
     for(let g=0;g<8&&phase==='count';g++)updateCount(0.9);
     const N=hands.length+240;
@@ -2872,7 +2902,7 @@ function clipPanel(html){const p=$('clipPanel');p.innerHTML=html;p.style.display
 function clipCancel(){try{sessionStorage.removeItem('moonline.clip');}catch(e){}
   window.location.replace(window.location.pathname+window.location.search);}
 async function clipFilm(){
-  const job=CLIP.job;RULES=(job.r===OLD_REV)?1:2;
+  const job=CLIP.job;RULES=rulesOf(job.r)||3;
   initAudio();try{actx.resume();}catch(e){}
   try{CLIP.dest=actx.createMediaStreamDestination();CLIP_NODES.forEach(function(n){try{n.connect(CLIP.dest);}catch(e){}});}catch(e){CLIP.dest=null;}
   clipPanel('');
@@ -2910,7 +2940,8 @@ async function clipSeek(tick){
   }
   clock.getDelta();simAcc=0;
   try{actx.resume();}catch(e){}
-  WITNESSING=false;CLIP.stage='film';CLIP.started=false;
+  WITNESSING=false;try{showScars(player.mesh,player.def.key,endScars());}catch(e){}   // what it took on the way here, the film shows
+  CLIP.stage='film';CLIP.started=false;
 }
 function clipFrame(){
   const c=CLIP.ctx,job=CLIP.job,now=performance.now();

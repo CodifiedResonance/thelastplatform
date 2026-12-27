@@ -304,9 +304,10 @@ MAKE.pendulum=function(K,u){
     uniforms:{uC:{value:new THREE.Color(0.3,0.88,0.8)},uT:{value:0},uOp:{value:1},uB:{value:0},uP:{value:new THREE.Vector4(9,9,9,9)}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
   stand(tail,1.15);tail.rotation.x=Math.PI/2;tail.position.z=0.43;g.add(tail);const pt=[9,9,9,9];let len=2;
   const teal=new THREE.Color(0.30,0.88,0.80),pale=new THREE.Color(0.72,1.0,0.95),C=new THREE.Color();
-  let tickT=0,glow=0,swing=Math.random()*6,rot=0,to=0,b=0,wi=0;
+  let tickT=0,glow=0,swing=Math.random()*6,rot=0,to=0,b=0,wi=0,wk=0,rk=0;
   u.anim=function(dt,st){
-    const T=st.boost?0.25:0.5;b+=((st.boost?1:0)-b)*(1-Math.exp(-dt*7));
+    const wd=st.wind||0,rn=Math.min(1,(st.run||0)/1.25);wk+=(wd-wk)*(1-Math.exp(-dt*9));rk+=(rn-rk)*(1-Math.exp(-dt*(rn>rk?16:3)));   // winding, its own time stretches and the light stays in the ring. let go, it all leaves at once
+    const T=(st.boost?0.25:0.5)*(1+2.2*wd);b+=((st.boost?1:0)-b)*(1-Math.exp(-dt*7));
     tickT+=dt;
     if(tickT>=T){tickT-=T;to+=Math.PI/6;glow=1;pt[wi++%4]=0;}
     glow=Math.max(0,glow-dt*4);
@@ -314,13 +315,13 @@ MAKE.pendulum=function(K,u){
     swing+=dt*(2.1+st.n*1.4);P.beam.rotation.z=dsin(swing)*0.16*(0.35+st.n*0.65);
     P.gearA.rotation.z-=dt*(0.8+st.n*2.6+b*3);P.gearB.rotation.z+=dt*(1.05+st.n*3.4+b*3.9);
     C.copy(teal).lerp(pale,b*0.6);
-    const L=(0.45+st.n*0.35+glow*0.9+b*0.45)*ok;
+    const L=(0.45+st.n*0.35+glow*0.9+b*0.45+wk*0.75-rk*0.35)*ok;
     S.uF.value.copy(C).multiplyScalar(L*2.1);S.uH.value.copy(C).multiplyScalar(0.35+L*0.75);
-    ring.material.uniforms.uOp.value=ringF.material.uniforms.uOp.value=0.30+st.n*0.20+glow*0.65+b*0.25;
+    ring.material.uniforms.uOp.value=ringF.material.uniforms.uOp.value=0.30+st.n*0.20+glow*0.65+b*0.25+wk*0.55-rk*0.25;
     ring.material.uniforms.uC.value.copy(C);ringF.material.uniforms.uC.value.copy(C);
-    len+=((2.0+st.n*5.0+b*4.0)-len)*(1-Math.exp(-dt*6));tail.scale.set(1,len,1);
+    len+=(((2.0+st.n*5.0+b*4.0)*(1-wk*0.75)+rk*12.0)-len)*(1-Math.exp(-dt*(rk>0.3?12:6)));tail.scale.set(1,len,1);
     for(let i=0;i<4;i++)pt[i]+=dt*(1.25+b*0.9);
-    const Q=tail.material.uniforms;Q.uP.value.set(pt[0],pt[1],pt[2],pt[3]);Q.uT.value+=dt*(0.6+st.n*0.8+b);Q.uB.value=b;Q.uC.value.copy(C);Q.uOp.value=(0.45+st.n*0.45+b*0.1)*ok;
+    const Q=tail.material.uniforms;Q.uP.value.set(pt[0],pt[1],pt[2],pt[3]);Q.uT.value+=dt*(0.6+st.n*0.8+b);Q.uB.value=b*(1-rk*0.6);Q.uC.value.copy(C);Q.uOp.value=(0.45+st.n*0.45+b*0.1)*(1-rk*0.52)*ok;   // the longer it streams, the thinner: you always see the machine
   };
   return g;
 };

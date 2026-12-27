@@ -180,6 +180,7 @@ body.clipping #comms,body.clipping #btnComms{display:none!important}
   justify-content:center;border:1px solid rgba(232,234,238,.35);border-radius:50%;font-size:11px;
   letter-spacing:.24em;color:rgba(232,234,238,.85);background:rgba(255,255,255,.04);z-index:5}
 #boostBtn.hot{background:rgba(232,234,238,.16)}
+#boostBtn,#boostBtn *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent;outline:none}
 /* ---- the bay: one machine at a time, each in its own air ---- */
 .bayTint{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:0}
 #bay-ship{background:radial-gradient(ellipse 70% 55% at 50% 60%,rgba(255,112,40,.22),rgba(255,70,20,.06) 55%,transparent 78%)}
@@ -319,7 +320,7 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 <button id="btnLeave" type="button" aria-label="Leave the crossing">leave</button>
 <div id="stick"><i></i></div>
 <div id="touchHint"></div>
-<div id="boostBtn">BOOST</div>
+<div id="boostBtn" draggable="false">BOOST</div>
 
 <link rel="preload" as="fetch" crossorigin href="../machines/phonon.bin?v=3">
 <link rel="preload" as="image" crossorigin href="../machines/phonon-color.webp?v=3" media="(pointer: fine)">
@@ -332,7 +333,7 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 <link rel="preload" as="image" crossorigin href="../machines/phonon-glow-1k.webp?v=3" media="(pointer: coarse)">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../machines/gentle.js?v=1"></script>
-<script src="../machines/machines.js?v=8"></script>
+<script src="../machines/machines.js?v=9"></script>
 <script src="../machines/cold.js?v=1"></script>
 <script src="../machines/sky.js?v=9"></script>
 <script src="../machines/atoms.js?v=1"></script>
@@ -1584,7 +1585,10 @@ window.addEventListener('pointermove',function(e){
 function joyEnd(e){if(e.pointerId===joyId){joyId=null;joyX=0;joyY=0;try{$('stick').style.display='none';}catch(err){}}}
 window.addEventListener('pointerup',joyEnd);
 window.addEventListener('pointercancel',joyEnd);
-boostBtn.addEventListener('pointerdown',function(e){e.preventDefault();initAudio();touchBoost=true;boostBtn.classList.add('hot');});
+boostBtn.addEventListener('pointerdown',function(e){e.preventDefault();try{boostBtn.setPointerCapture(e.pointerId);}catch(err){}initAudio();touchBoost=true;boostBtn.classList.add('hot');});
+// a phone will try to lift, select or magnify whatever a finger rests on, and drag a faint copy of it about. not this.
+['touchstart','touchmove','touchend','dragstart','selectstart','contextmenu'].forEach(function(n){boostBtn.addEventListener(n,function(e){if(e.cancelable)e.preventDefault();},{passive:false});});
+boostBtn.addEventListener('lostpointercapture',function(){touchBoost=false;boostBtn.classList.remove('hot');});
 boostBtn.addEventListener('pointerup',function(){touchBoost=false;boostBtn.classList.remove('hot');});
 boostBtn.addEventListener('pointercancel',function(){touchBoost=false;boostBtn.classList.remove('hot');});
 function inputDirLive(){
@@ -3102,7 +3106,8 @@ async function clipSeek(tick){
   }
   clock.getDelta();simAcc=0;
   try{actx.resume();}catch(e){}
-  WITNESSING=false;CLIP.stage='film';CLIP.started=false;
+  WITNESSING=false;try{scarMarks(player.mesh,player.def.key,COND.s.concat(RUNSCARS));}catch(e){}   // what it took on the way here, the film shows
+  CLIP.stage='film';CLIP.started=false;
 }
 function clipFrame(){
   const c=CLIP.ctx,job=CLIP.job,now=performance.now();
