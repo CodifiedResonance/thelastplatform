@@ -70,7 +70,8 @@ const LATER=[];
 function later(f){LATER.push(f);flush();}
 // if a machine cannot keep up, the picture gives a little sharpness before the flying gives anything. it remembers, for a week.
 const GOV={t:0,n:0,sum:0,last:0,off:false,r:0};
-function ratio(r,keep){GOV.r=r;window.dprNow=r;O.renderer.setPixelRatio(r);if(keep)try{localStorage.setItem('moonline.sharp',JSON.stringify({r:r,at:Date.now()}));}catch(e){}}
+// never in the middle of a frame: the new size would land on a picture half drawn, and for one frame the world would be a small one in the corner. so between frames.
+function ratio(r,keep){GOV.r=r;window.dprNow=r;if(keep)setTimeout(function(){O.renderer.setPixelRatio(GOV.r);},0);else O.renderer.setPixelRatio(r);if(keep)try{localStorage.setItem('moonline.sharp',JSON.stringify({r:r,at:Date.now()}));}catch(e){}}
 function govern(){const n=performance.now(),d=n-GOV.t;GOV.t=n;if(GOV.off||d<=0||d>2500)return;GOV.sum+=Math.min(d,400);++GOV.n;if(GOV.n<70&&!(GOV.n>=14&&GOV.sum/GOV.n>70))return;const a=GOV.sum/GOV.n;GOV.n=0;GOV.sum=0;
   if(GOV.last&&a>GOV.last*0.93){GOV.off=true;ratio(GOV.was,true);return;}            // it was not the picture holding it back
   if(a<=20.5){GOV.last=0;return;}

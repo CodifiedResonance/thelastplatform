@@ -336,9 +336,9 @@ body.cine #boostBtn,body.cine #stick{display:none!important}   /* the flying is 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../machines/gentle.js?v=1"></script>
 <script src="../machines/machines.js?v=9"></script>
-<script src="../machines/sky.js?v=8"></script>
+<script src="../machines/sky.js?v=14"></script>
 <script src="../machines/atoms.js?v=1"></script>
-<script src="../machines/pulsar.js?v=1"></script>
+<script src="../machines/pulsar.js?v=2"></script>
 <script>/*GAME*/
 'use strict';
 (function(){
@@ -1812,7 +1812,7 @@ try{if(window.MOONMACHINES)window.MOONMACHINES.stones('slag',{geos:astGeos,mat:a
 try{if(window.MOONBEAT){
   const me=new THREE.Vector3(),st=[PSR.x,PSR.y,PSR.s];
   window.MOONBEAT.begin({scene:scene,renderer:renderer,plain:[stars1,stars2,galaxy,psrCore].concat(scene.children.filter(function(c){return c.material===iceMat||(c.geometry&&c.geometry.parameters&&c.geometry.parameters.radius===15500);})),stone:astMat,grains:[dust.material,streakMat],
-    busy:function(){return phase!=='grid'&&phase!=='done';},th:function(){return beamAngle(t);},star:function(){return st;},
+    busy:function(){return phase!=='grid'&&phase!=='done';},bay:function(){return phase==='grid'||phase==='count';},th:function(){return beamAngle(t);},star:function(){return st;},
     me:function(){const p=player||racers[sel];if(!p||!p.mesh)return null;const q=p.mesh.position;return me.set(q.x,q.y+0.6,q.z);},
     dim:function(E,P,D){   // the machine stands in the light of the star, wherever the star has got to
       const bay=phase==='grid';PULL=bay?0.95:clamp(0.72+E*0.46,0.7,1.3);sun.position.set(P.x,P.y+(bay?260:0),P.z);if(bay)sun.position.set(-520,300,-160);sun.color.setRGB(0.90,0.95,1.0);sun.intensity=bay?1.5:2.1*E;
@@ -1983,7 +1983,15 @@ function atomsUp(){ATOMS=1;try{if(!window.MOONATOMS||!window.MOONMACHINES)return
   window.MOONATOMS.begin({scene:scene,renderer:renderer,count:racers.length,sel:function(){return sel;},mesh:function(i){return M[i];},busy:function(){return phase!=='grid'&&phase!=='count';},hurry:function(){return phase==='count'?1.35:1;},motes:function(){return BAY.objs.map(function(o){return o&&o.pts.material;});}});
   if(!window.MOONATOMS.ready)return;ATOMS=2;
   const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c){f.call(scene,r,s,c);try{window.MOONATOMS.frame(c);}catch(e){}};}catch(e){}}
+// before the crossing the grains drift with the ash, one way
+function bayDrift(dt){
+  if(!window.MOONBEAT)return;
+  const da=dustAttr.array;
+  for(let i=0;i<DUST_N;i++){da[i*3+2]+=window.MOONBEAT.CREEP*dt;if(da[i*3+2]>14)dustSpawn(da,i);}
+  dustAttr.needsUpdate=true;
+}
 function updateGrid(dt){
+  bayDrift(dt);
   if(!ATOMS)atomsUp();
   for(let i=0;i<racers.length;i++){
     if(ATOMS===2){BAY.slide[i]=0;racers[i].x=0;racers[i].y=dsin(t*1.1)*0.18;racers[i].mesh.visible=window.MOONATOMS.sees(i);continue;}
@@ -2007,6 +2015,7 @@ function updateGrid(dt){
 
 function updateCount(dt){
   cdT+=dt;
+  bayDrift(dt);
   updateBay(dt,false);
   const step=Math.floor((cdT+PSR.P-0.6)/PSR.P);   // steps fall on the pulsar's own period
   if(step!==cdStep){

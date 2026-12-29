@@ -13,8 +13,9 @@ const LO=(function(){try{return !!window.MOONLITE||window.matchMedia('(pointer: 
 const CALM=(function(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}})();
 const V3=THREE.Vector3,R0=88,TAU=Math.PI*2,NA=LO?900:2200;
 const v=function(){return {value:new V3()};},f1=function(x){return {value:x||0};};
-const U={uT:f1(),uS:f1(),uTh:f1(),uCam:v(),uP:v(),uMe:v(),uE:f1(1),uAsh:f1(24),uSoft:f1(CALM?0.4:1)};
-let O=null,SKY=null,ASH=null,T0=0;
+const U={uT:f1(),uS:f1(),uTh:f1(),uCam:v(),uP:v(),uMe:v(),uE:f1(1),uAsh:f1(24),uSoft:f1(CALM?0.4:1),uK:f1(0)};
+let O=null,SKY=null,ASH=null,T0=0,RUN=0,GONE=0;
+const CREEP=CALM?1.2:2.9;   // in the hangar nothing is going by to hide the push, and it reads as the sky slipping back and jumping. so there the ash only drifts, one way; the push comes in once you are away
 const NOISE=`
 float h2(vec2 p){p=fract(p*vec2(0.1031,0.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float h3(vec3 p){p=fract(p*0.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -23,11 +24,11 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(
 `;
 // where the beam is: how much of a turn ago it went through this place. and what it did to the ash there
 const BEAT=`
-uniform vec3 uCam,uP,uMe;uniform float uT,uS,uTh,uE,uAsh,uSoft;
+uniform vec3 uCam,uP,uMe;uniform float uT,uS,uTh,uE,uAsh,uSoft,uK;
 const float R=88.0;const float TAU=6.2831853;
 float ago(vec2 q){return fract((uTh-atan(q.x,-q.y))/TAU);}
 vec3 kick(vec3 w){vec2 q=w.xz-uP.xz;float r=max(length(q),1.0),p=ago(q),h=max(6.0,r*0.045),e=(w.y-uP.y)/h;float el=max(0.0,1.0-e*e);el*=el;
-  return vec3(q.x,0.0,q.y)/r*(26.0*uSoft*min(1.0,sqrt(240.0/r))*el*(smoothstep(0.0,0.085,p)-p));}
+  return vec3(q.x,0.0,q.y)/r*(26.0*uSoft*uK*min(1.0,sqrt(240.0/r))*el*(smoothstep(0.0,0.085,p)-p));}
 const vec3 LC=vec3(0.90,0.95,1.0);           // the light of it
 `;
 const TM=`
@@ -80,7 +81,7 @@ void main(){vec3 d=normalize(vD);PX=clamp(max(length(dFdx(d)),length(dFdy(d))),0
 const ASH_VS=BEAT+`attribute vec4 g;varying float vA;
 void main(){vec3 w=vec3(g.x*92.0,uP.y+g.y,0.0);float z=mod(g.z*720.0+uS,720.0);w.z=uCam.z+18.0-720.0+z;w.x+=uCam.x*0.6;
   vec3 k=kick(w);w+=k;w.z-=g.w*7.0;float dl=length(w-uCam);vec3 L=normalize(w-uP),V=normalize(uCam-w);
-  vA=(0.17+0.95*pow(max(0.0,dot(L,V)),3.0)+0.12*fract(g.z*91.0))*uE*smoothstep(720.0,420.0,dl)*smoothstep(4.0,22.0,dl)*(1.0-g.w)*(0.35+0.65*fract(g.x*57.0));
+  vA=(0.17+0.95*pow(max(0.0,dot(L,V)),3.0)+0.12*fract(g.z*91.0))*uE*smoothstep(720.0,420.0,dl)*smoothstep(4.0,22.0,dl)*(1.0-g.w)*smoothstep(720.0,706.0,z)*(0.35+0.65*fract(g.x*57.0));
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.0);}`;
 const ASH_FS=`varying float vA;void main(){gl_FragColor=vec4(vec3(0.84,0.89,0.96)*vA*0.85,1.0);}`;
 function build(){const o=O;
@@ -109,11 +110,12 @@ function iron(m){m.onBeforeCompile=function(sh){Object.assign(sh.uniforms,U);sh.
   l=aces(l);float f=1.0-exp(-r*0.0);gl_FragColor=vec4(l,1.0);`).replace('#include <tonemapping_fragment>','').replace('#include <fog_fragment>','');};
   m.customProgramCacheKey=function(){return 'slag';};m.needsUpdate=true;}
 window.MOONBEAT={
-  U:U,get parts(){return {sky:SKY,ash:ASH};},
+  U:U,CREEP:CREEP,get parts(){return {sky:SKY,ash:ASH};},
   begin:function(o){O=o;if(!o.renderer.capabilities.isWebGL2)return;const warn=function(e){try{console.warn('pulsar',e);}catch(_){}};
     const go=function(){if(o.busy()){setTimeout(go,300);return;}try{build();}catch(e){warn(e);}};setTimeout(go,0);
     const put=function(){if(window.MOONMACHINES&&!window.MOONMACHINES.stonesReady){setTimeout(put,200);return;}try{if(o.stone)iron(o.stone);}catch(e){warn(e);}};put();},
-  frame:function(s,cam){if(!SKY)return;const now=performance.now()/1000;T0=now;U.uT.value=now%3600;U.uS.value=s%72000;U.uTh.value=O.th()%TAU;U.uCam.value.copy(cam.position);const p=O.star();U.uP.value.set(p[0],p[1],-(p[2]-s));
+  frame:function(s,cam){if(!SKY)return;const now=performance.now()/1000,dt=T0?Math.min(0.1,now-T0):0;T0=now;U.uT.value=now%3600;
+    if(O.bay&&O.bay()){RUN=0;GONE+=CREEP*dt;}else RUN=Math.min(1,RUN+dt/2.5);U.uK.value=RUN*RUN*(3-2*RUN);U.uS.value=(s+GONE)%72000;U.uTh.value=O.th()%TAU;U.uCam.value.copy(cam.position);const p=O.star();U.uP.value.set(p[0],p[1],-(p[2]-s));
     (O.plain||[]).forEach(function(q){q.visible=false;});const D=Math.max(R0*1.1,U.uP.value.distanceTo(cam.position));
     // how much of its light there is where you are. a true star would fall off far faster than this
     const E=0.34+0.90*Math.pow(R0*2.2/(D+R0*1.2),0.62);U.uE.value=E;const me=O.me?O.me():null;if(me)U.uMe.value.set(me.x,me.y,me.z);
