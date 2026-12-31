@@ -305,7 +305,12 @@ function kit() {
           gl_FragColor=vec4(col*fogk(-vV.z),1.);}`
     });
   }
-  function nameTexture(text, blurred) {
+  /* names that share a shelf share one letter size: the size the longest of them fits at */
+  function shelfNames(w) {
+    const mates = w.shelf ? (window.EMERGENCES || []).filter((o) => o && o.shelf === w.shelf) : [];
+    return [w].concat(mates).map((o) => o.name.toUpperCase());
+  }
+  function nameTexture(text, blurred, fit) {
     const c = document.createElement("canvas"); c.width = 256; c.height = 1024;
     const x = c.getContext("2d");
     x.translate(128, 512); x.rotate(Math.PI / 2);
@@ -313,7 +318,7 @@ function kit() {
     x.textAlign = "center"; x.textBaseline = "middle";
     try { x.letterSpacing = "22px"; } catch (e) {}
     let size = 58;
-    while (x.measureText(text).width > 900 && size > 20) { size -= 3; x.font = "500 " + size + "px 'IBM Plex Mono', ui-monospace, Menlo, monospace"; }
+    while (Math.max(...fit.map((n) => x.measureText(n).width)) > 900 && size > 20) { size -= 3; x.font = "500 " + size + "px 'IBM Plex Mono', ui-monospace, Menlo, monospace"; }
     if (blurred) { x.shadowColor = "#fff"; x.shadowBlur = 26; x.shadowOffsetX = 3000; x.fillStyle = "#fff"; x.fillText(text, 0, -3000);
       x.shadowBlur = 44; x.fillText(text, 0, -3000); }
     else { x.fillStyle = "#fff"; x.fillText(text, 0, 0); }
@@ -329,7 +334,7 @@ function kit() {
           float a=mix(texture2D(tB,vU).r*.3,texture2D(tS,vU).r*.8,k);
           gl_FragColor=vec4(uInk*a*fogk(-vV.z),1.);}`
     });
-    const paint = () => { m.uniforms.tS.value = nameTexture(w.name.toUpperCase(), false); m.uniforms.tB.value = nameTexture(w.name.toUpperCase(), true); };
+    const paint = () => { m.uniforms.tS.value = nameTexture(w.name.toUpperCase(), false, shelfNames(w)); m.uniforms.tB.value = nameTexture(w.name.toUpperCase(), true, shelfNames(w)); };
     paint();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
     return m;

@@ -74,7 +74,7 @@ window.EMERGENCES = [
   {
     id: "the-builder",
     no: 3, shelf: "the-builder",
-    name: "The Builder",
+    name: "The Builder for Humans",
     inscription: "for humans",
     line: "You are limited only by your imagination.",
     terms: "Its own ground, its own terms. They are set out at its door.",
